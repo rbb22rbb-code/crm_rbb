@@ -6,11 +6,13 @@ self.CRM_CONFIG={
   /* Push-уведомления. Если не нужны — оставьте как есть, всё остальное будет работать.
      Данные берутся в консоли Firebase: Параметры проекта → Общие → Ваши приложения (веб) → «Конфигурация SDK». */
   FIREBASE: {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    messagingSenderId: "",
-    appId: ""
+     apiKey: "AIzaSyApBcbqL3_s7CW0CSLy-rVdXifM2LWnMKU",
+  authDomain: "crmrbb22.firebaseapp.com",
+  projectId: "crmrbb22",
+  storageBucket: "crmrbb22.firebasestorage.app",
+  messagingSenderId: "257990686439",
+  appId: "1:257990686439:web:2fc4eb17833d47ab2f9442",
+  measurementId: "G-7M0ER2CSVM"
   },
   /* Firebase → Параметры проекта → Cloud Messaging → Веб-конфигурация → «Пара ключей» (публичный ключ VAPID) */
   VAPID: ""
