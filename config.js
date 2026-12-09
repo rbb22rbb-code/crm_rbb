@@ -15,5 +15,5 @@ self.CRM_CONFIG={
   measurementId: "G-7M0ER2CSVM"
   },
   /* Firebase → Параметры проекта → Cloud Messaging → Веб-конфигурация → «Пара ключей» (публичный ключ VAPID) */
-  VAPID: ""
+  VAPID: "BNZ8kp9b9tsqi6qTKuGMPA7n3u8dTCnVpHqSvzrKgn_fadF9WO8a7zxZ8Mge2ROdw2gzsKcz1-OHPQm9MvRuhzc"
 };
