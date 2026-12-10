@@ -2408,48 +2408,18 @@ if(!map[r.sec]){map[r.sec]={n:r.sec,g:{},c:0};secs.push(map[r.sec]);}
 var s=map[r.sec];if(!s.g[r.grp])s.g[r.grp]={n:r.grp,items:[]};s.g[r.grp].items.push(r);s.c++;});
 var wp=d.price.filter(function(r){return r.imgKey;}).length;
 var h='<div class="cbox prdisc"><b>Дилерская скидка, %</b><input id="dpc" type="number" min="0" max="90" value="'+pct+'" style="width:76px;text-align:center;font-weight:700"><button class="pri" data-a="prdp">Применить</button><span class="mute">фото у '+wp+' из '+d.price.length+'</span></div>';
-h+=prBar(!!q);
-if(!secs.length)return h+'<div class="empty"><b>Ничего не найдено</b>Попробуйте другое слово.</div>';
-if(q)return h+prSearch(secs,pct);
-return h+prTiles(d,pct);}
-/* ===== ПРАЙС ПЛИТКАМИ: раздел → серия → позиции ===== */
-var PV={cat:'',ser:''};
-var PR_CATS=['Столы','Мойки и ванны','Полки','Стеллажи','Тележки','Подставки','Шкафы и ларь','Противни и формы','Зонты вытяжные','Жироуловители','Прочее'];
-var PR_SER=['Эконом','Стандарт','Престиж','Люкс','Цинк','Нержавейка'];
-function prCat(r){var g=String(r.grp||'').toLowerCase(),n=String(r.name||'').toLowerCase(),s=g+' '+n;
- if(/^полки? стол|настольн/.test(g))return 'Полки';
- if(/зонт/.test(s))return 'Зонты вытяжные';if(/жироулов/.test(s))return 'Жироуловители';if(/тележ/.test(s))return 'Тележки';
- if(/противен|протвин|проитвен|^форм/.test(s))return 'Противни и формы';if(/ларь|шкаф/.test(s))return 'Шкафы и ларь';
- if(/стеллаж/.test(s))return 'Стеллажи';if(/^стол/.test(g))return 'Столы';if(/полк/.test(s))return 'Полки';
- if(/подтовар|подставк/.test(s))return 'Подставки';var s2=s+' '+String(r.sec||'').toLowerCase();if(/ванн|мойк|рукомой|секционн|емкост|ёмкост/.test(s2))return 'Мойки и ванны';if(/(^|\s)стол/.test(s2))return 'Столы';return 'Прочее';}
-function prSer(r){var s=(String(r.grp||'')+' '+String(r.name||'')).toLowerCase(),f=(String(r.sec||'')).toLowerCase();
- var m={'эконом':'Эконом','стандарт':'Стандарт','престиж':'Престиж','люкс':'Люкс','цинк':'Цинк','нержавейк':'Нержавейка'},k;
- for(k in m)if(s.indexOf(k)>=0)return m[k];for(k in m)if(f.indexOf(k)>=0)return m[k];return String(r.grp||'Прочее');}
-function prFrom(items){var m=1e12;items.forEach(function(r){if(r.retail>=10&&r.retail<m)m=r.retail;});return m<1e12?m:0;}
-function prCards(items,pct){var h='<div class="pcards">';
+if(!secs.length)return h+'<div class="empty"><b>Ничего не найдено</b></div>';
+secs.forEach(function(s){var so=!!q||isOp('pr-'+s.n,false);
+h+='<section class="blk'+(so?' open':'')+'"><div class="bh" data-a="scat" data-c="pr-'+esc(s.n)+'" data-d="0"><div class="bi">📁</div><div class="bt"><b>'+esc(s.n)+'</b><span>'+Object.keys(s.g).length+' групп</span></div><div class="bs"><span class="pill">'+s.c+'</span><span class="pill b">'+(so?'▴':'▾')+'</span></div></div>';
+if(so){h+='<div class="bb">';
+Object.keys(s.g).forEach(function(gn){var g=s.g[gn],go=!!q||isOp('prg-'+s.n+gn,true);
+h+='<div style="padding:8px 14px;background:var(--sf3);font-size:12px;font-weight:700;color:var(--mute);cursor:pointer;display:flex;gap:7px;border-bottom:1px solid var(--line)" data-a="scat" data-c="prg-'+esc(s.n+gn)+'" data-d="1">'+(go?'▾':'▸')+' '+esc(gn)+'<span style="margin-left:auto">'+g.items.length+'</span></div>';
+if(go)h+=prTable(g.items,pct);});h+='</div>';}
+h+='</section>';});return h;}
+function prTable(items,pct){var h='<table class="ptab"><tbody>';
 items.forEach(function(r){var dp2=r2(r.retail*(1-pct/100)),on=!!prSel[r.id];
-h+='<div class="pcard'+(on?' on':'')+'"><label class="pck"><input type="checkbox" data-prc="'+r.id+'"'+(on?' checked':'')+'></label><button class="pdel" data-a="prdel" data-p="'+r.id+'" title="Удалить позицию">×</button>'
-+'<div class="pcimg">'+picBox(r,'pcpic',90)+'</div><div class="pcn">'+esc(r.name)+'</div>'
-+'<div class="pcp"><label>Розница, ₽<input inputmode="decimal" data-pr="'+r.id+'" value="'+r.retail+'"></label><div class="pcd"><span>Дилер, ₽</span><b>'+mny(dp2)+'</b></div></div>'
-+'<div class="pcf"><button class="ibtn" data-a="prinfo" data-p="'+r.id+'" title="Описание">i</button><label'+(on?'':' style="opacity:.45"')+'>Кол-во <input type="number" min="1" data-prq="'+r.id+'" value="'+(prQty[r.id]||1)+'"'+(on?'':' disabled')+'></label></div></div>';});
-return h+'</div>';}
-function prSearch(secs,pct){var h='';secs.forEach(function(s){Object.keys(s.g).forEach(function(gn){var g=s.g[gn];h+='<div class="pgh">'+esc(gn)+'<span>'+g.items.length+'</span></div>'+prCards(g.items,pct);});});return h;}
-function prBar(searching){var h='<div class="prbar">';
- if(!searching&&PV.cat){h+='<div class="pcrumb"><button data-a="prgo" data-c="" data-s="">← Все разделы</button> › '+(PV.ser?'<button data-a="prgo" data-c="'+esc(PV.cat)+'" data-s="">'+esc(PV.cat)+'</button> › <b>'+esc(PV.ser)+'</b>':'<b>'+esc(PV.cat)+'</b>')+'</div>';}
- else if(searching)h+='<span class="mute">Результаты поиска</span>';
- else h+='<span class="mute">Выберите раздел</span>';
- return h+'</div>';}
-function prTile(label,items,go,sub){var rep=items.filter(function(r){return r.imgKey;})[0]||items[0],f=prFrom(items);
- return '<button class="ptile" '+go+'>'+picBox(rep,'ptpic',90)+'<b>'+esc(label)+'</b><small>'+items.length+' поз.'+(sub?' · '+esc(sub):'')+'</small>'+(f?'<em>от '+mny(f)+'</em>':'')+'</button>';}
-function prTiles(d,pct){var cats={},ord=[];
- d.price.forEach(function(r){var c=prCat(r);if(!cats[c]){cats[c]={items:[]};ord.push(c);}cats[c].items.push(r);});
- ord.sort(function(a,b){var x=PR_CATS.indexOf(a),y=PR_CATS.indexOf(b);return (x<0?99:x)-(y<0?99:y);});
- if(!PV.cat||!cats[PV.cat]){PV.cat='';PV.ser='';return '<div class="ptiles">'+ord.map(function(c){var sers={};cats[c].items.forEach(function(r){sers[prSer(r)]=1;});var ns=Object.keys(sers).length;return prTile(c,cats[c].items,'data-a="prgo" data-c="'+esc(c)+'" data-s=""',ns>1?ns+' серий':'');}).join('')+'</div>';}
- var C=cats[PV.cat],sm={},so=[];C.items.forEach(function(r){var s=prSer(r);if(!sm[s]){sm[s]=[];so.push(s);}sm[s].push(r);});
- so.sort(function(a,b){var x=PR_SER.indexOf(a),y=PR_SER.indexOf(b);return (x<0?99:x)-(y<0?99:y);});
- if(so.length>1&&(!PV.ser||!sm[PV.ser]))return '<div class="ptiles">'+so.map(function(s){var gs={};sm[s].forEach(function(r){gs[r.grp]=1;});return prTile(s,sm[s],'data-a="prgo" data-c="'+esc(PV.cat)+'" data-s="'+esc(s)+'"',Object.keys(gs).length>1?Object.keys(gs).length+' групп':'');}).join('')+'</div>';
- var items=so.length>1?sm[PV.ser]:C.items,gm={},go=[];items.forEach(function(r){if(!gm[r.grp]){gm[r.grp]=[];go.push(r.grp);}gm[r.grp].push(r);});
- var h='';go.forEach(function(g){h+='<div class="pgh">'+esc(g)+'<span>'+gm[g].length+'</span></div>'+prCards(gm[g],pct);});return h;}
+h+='<tr'+(on?' style="background:var(--blue-xl)"':'')+'><td style="width:30px"><input type="checkbox" data-prc="'+r.id+'"'+(on?' checked':'')+' style="width:17px;height:17px;accent-color:#1257D6"></td><td style="width:52px">'+picBox(r,'pic',24)+'</td><td>'+esc(r.name)+'</td><td style="width:28px"><button class="ibtn" data-a="prinfo" data-p="'+r.id+'">i</button></td><td style="width:58px"><input type="number" min="1" data-prq="'+r.id+'" value="'+(prQty[r.id]||1)+'"'+(on?'':' disabled')+' style="width:52px;text-align:center"></td><td style="width:100px"><input inputmode="decimal" data-pr="'+r.id+'" value="'+r.retail+'"></td><td style="width:100px;text-align:right;font-weight:700;color:var(--ok)">'+mny(dp2)+'</td><td style="width:32px"><button data-a="prdel" data-p="'+r.id+'">×</button></td></tr>';});
+h+='</tbody></table>';return h;}
 function priceInfoForm(id){var r=prFind(id);if(!r)return;
 showForm('Изделие · '+r.name,{desc:r.desc||'',img:r.img||'',imgkey:r.imgKey||''},function(){
 return[{t:'pic',r:r},{t:'note',l:'Описание видят клиенты в прайсе по кнопке i и в КП. Ключ imageN перекрывает автоподбор фото.'},{k:'imgkey',l:'Ключ картинки (imageN) или пусто',p:'например image4'},{k:'desc',l:'Состав и описание изделия'},{k:'img',l:'Ссылка на своё фото (https://…)',p:'пусто — ключ или значок'}];},
@@ -3008,7 +2978,6 @@ else if(a==='refresh'){if(!window.__ok){boot();return;}load();loadStock();if(shi
 else if(a==='tab'){tab=D.t;lastT[secOf(tab)]=tab;$('#q').value='';ensure(tab);cSide();render();}
 else if(a==='sec'){tab=lastT[D.t];$('#q').value='';ensure(tab);cSide();render();}
 else if(a==='scat')sTog(D.c,D.d==='1');
-else if(a==='prgo'){PV.cat=D.c||'';PV.ser=D.s||'';render();var sc=$('#scroll');if(sc)sc.scrollTop=0;}
 else if(a==='x')$('#m').hidden=true;
 else if(a==='chfile'){var fi=$('#chfile');if(fi)fi.click();}
 else if(a==='chattx'){CH.att=null;chPaintAtt();}
