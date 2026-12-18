@@ -1180,6 +1180,18 @@ body.inchat .ftog,body.inchat #sub,body.inchat #seg{display:none!important}
 /* Таблица заказов тянется до низа экрана, без подсказок снизу */
 body:not(.inchat) #scroll>.wrap:has(.gtable){padding-bottom:0!important}
 .gtable{margin-bottom:0!important;border-bottom-left-radius:0;border-bottom-right-radius:0}
+
+/* ===== Заказы на весь экран / выбор позиций снабжения ===== */
+body.ofs #side,body.ofs .top,body.ofs .mnav,body.ofs #sub,body.ofs .ftog,body.ofs .sbar{display:none!important}
+body.ofs .app{grid-template-columns:1fr!important}
+body.ofs #scroll>.wrap{padding:0!important;max-width:none!important}
+body.ofs .gtable{border-radius:0;border-left:0;border-right:0}
+#ofsx{display:none;position:fixed;right:14px;bottom:14px;z-index:70;padding:8px 14px;border-radius:12px;background:#0F1218;color:#fff;border:1px solid #2a3140;font-weight:700;box-shadow:0 6px 18px -6px rgba(0,0,0,.5);cursor:pointer}
+body.ofs #ofsx{display:block}
+@media(max-width:720px){.ofsbtn{display:none!important}}
+.ssc{width:17px;height:17px;accent-color:#1257D6;vertical-align:-3px;margin-right:6px}
+tr.ssel td,.sr.ssel{background:#d3e3ff!important}
+.lg tr.ssel td,.lg .sr.ssel{background:rgba(37,71,232,.28)!important}
 </style><style id="pg"></style></head><body>
 <div class="app" id="app">
 <aside id="side">
@@ -1210,6 +1222,7 @@ body:not(.inchat) #scroll>.wrap:has(.gtable){padding-bottom:0!important}
 </div>
 <div id="scrim" data-a="menu"></div>
 <div id="m" hidden></div>
+<button id="ofsx" data-a="ofs" title="Выйти из полноэкранного режима (Esc)">✕ Выйти из полного экрана</button>
 <div id="toast" hidden role="status" aria-live="polite"></div>
 <div id="print"></div>
 <script>
@@ -1528,7 +1541,7 @@ else if(tab==='zont')html=znView();
 else html=ordersView();
 }catch(e){html='<div class="boot"><h3>Раздел не отрисовался</h3><div class="errbox">'+esc(e.message)+'</div><div class="acts"><button class="pri" data-a="refresh">Обновить</button></div></div>';}
 var wb=warns.length?'<div class="boot" style="margin:0 0 11px"><h3 style="font-size:14px">Часть данных недоступна</h3><div class="errbox">'+warns.map(esc).join('<br>')+'</div></div>':'';
-document.body.classList.toggle('inchat',tab==='chat');$('#list').innerHTML=wb+html;
+document.body.classList.toggle('inchat',tab==='chat');if(document.body.classList.contains('ofs')&&secOf(tab)!=='orders')ordFull(false);$('#list').innerHTML=wb+html;
 document.querySelectorAll('.tb').forEach(function(t){t.scrollLeft=sc[t.dataset.o]||0;});
 var nw=document.querySelector('.gtable .swrap');if(nw){nw.scrollLeft=gx;nw.scrollTop=gy;}
 if(sel){var el=document.querySelector(sel);if(el){el.focus();if(ss!=null){try{el.setSelectionRange(ss,se);}catch(e){}}}}
@@ -1916,12 +1929,12 @@ srv('stockRowSave',[bn,rn||'',{name:name,cells:cells},tok()],function(){loadStoc
 rn?function(){if(!confirm('Удалить позицию «'+rn+'» со всеми вариантами?'))return;srv('stockRowDelete',[bn,rn],loadStock);}:null);}
 function blockForm(bn){var b=bn&&stock.blocks.find(function(x){return x.name===bn;}),u=unl();
 showForm(b?'Блок · '+bn:'Новый блок',{name:bn||'',cols:b?b.cols.join('; '):'Кол-во, шт',mults:b?b.mults.join('; '):'1',bnorm:''},function(){
-var f=[{k:'name',l:'Название блока',p:'например Полки настенные'},{k:'cols',l:'Колонки (через «;»)',p:'S=0,5 мм; S=0,8 мм'},{k:'mults',l:'Множители норм',p:'1; 1; 2',dis:!!b&&!u},{t:'note',l:'Колонки — варианты позиции. Одна колонка «Кол-во, шт» — простой список.'},{k:'bnorm',l:'Норма для ВСЕХ позиций блока',t:'num',p:'пусто — не менять',dis:!u}];
+var f=[{k:'name',l:'Название блока',p:'например Полки настенные'},{k:'cols',l:'Колонки (через «;»)',p:'S=0,5 мм; S=0,8 мм'},{t:'note',l:'Колонки — варианты позиции. Одна колонка «Кол-во, шт» — простой список.'},{k:'bnorm',l:'Норма для ВСЕХ позиций блока',t:'num',p:'пусто — не менять',dis:!u}];
 if(!b)f.push({t:'note',l:'После создания блок появится в списке сразу — добавьте в него позиции.'});
 return f;},
 function(v){var name=v.name.trim(),cols=v.cols.split(';').map(function(x){return x.trim();}).filter(Boolean);
 if(!name||!cols.length)return 'Нужны название и колонка.';
-var ms=u?v.mults.split(';').map(function(x){return fn(x)||1;}):(b?b.mults:[1]);
+var ms=cols.map(function(){return 1;});
 if(b&&cols.length<b.cols.length&&!confirm('Колонок стало меньше — значения в убранных удалятся. Продолжить?'))return 'Отменено.';
 if(!b){sop[name]=1;delete scl[name];freshBlk=name;}
 srv('stockBlockSave',[bn||'',name,cols,ms,u&&String(v.bnorm).trim()!==''?fn(v.bnorm):'',tok()],function(){loadStock();toast(b?'Блок обновлён':'Блок «'+name+'» создан');});},
@@ -1977,7 +1990,7 @@ gs.forEach(function(g){var wo=0,ws=0,on=0,body='';
 rows.filter(function(r){return r.group===g;}).forEach(function(r){
 var k=kgOf(r),ord=r2(r.order),wO=k?ord*k:null,wS=k?r.qty*k:null;if(k){wo+=wO;ws+=wS;}on+=ord;
 var cu=r.group===CG;
-body+='<tr'+(ord>0?' class="drwr"':'')+'><td class="nm"><div style="font-weight:650">'+esc(r.supName||mLbl(r))+(cu?' <span class="pill n">вручную</span>':'')+'</div>'+(r.note?'<div class="mute">'+esc(r.note)+'</div>':'')+(cu?'<div class="chips" style="margin-top:5px"><button class="chip" data-a="medit" data-m="'+r.id+'">✎ Изменить</button></div>':'')+'</td>';
+body+='<tr class="'+(ord>0?'drwr':'')+(SSEL['m:'+r.id]?' ssel':'')+'"><td class="nm"><div style="font-weight:650"><input type="checkbox" class="ssc" data-ssel="m:'+r.id+'"'+(SSEL['m:'+r.id]?' checked':'')+' title="Выбрать для листа на поставку"> '+esc(r.supName||mLbl(r))+(cu?' <span class="pill n">вручную</span>':'')+'</div>'+(r.note?'<div class="mute">'+esc(r.note)+'</div>':'')+(cu?'<div class="chips" style="margin-top:5px"><button class="chip" data-a="medit" data-m="'+r.id+'">✎ Изменить</button></div>':'')+'</td>';
 body+='<td><div class="sqr" style="justify-content:center"><input class="oq" inputmode="decimal" data-m="'+r.id+'" value="'+(ord||'')+'" placeholder="0"><button class="recv" data-a="mrecv" data-m="'+r.id+'"'+(ord>0?'':' disabled')+'>✓</button></div></td>';
 body+='<td class="q2">'+r.qty+'</td><td class="q2"><b>'+r2(r.qty+ord)+'</b></td><td class="q2">'+(wO==null?'—':fKg(wO))+'</td><td class="q2">'+(wS==null?'—':fKg(wS))+'</td></tr>';});
 tw+=wo;ts+=ws;to+=on;if(!body)return;
@@ -2011,7 +2024,7 @@ var zr=it.filter(function(x){return x.qty<=0;}).length,ord=it.reduce(function(a,
 h+='<section class="blk'+(op?' open':'')+'"><div class="bh" data-a="scat" data-c="x-'+esc(l)+'" data-d="1"><div class="bi s">'+(l==='Коробки'?''+ic('stock')+'':''+ic('tools')+'')+'</div><div class="bt"><b>'+esc(l)+'</b><span>'+it.length+' поз.</span></div><div class="bs">'+(ord>0?'<span class="pill b">в заявке '+r2(ord)+'</span>':'')+'<span class="pill">'+(op?'▴':'▾')+'</span></div></div>';
 if(op){h+='<div class="bb">';
 it.forEach(function(x){var o=r2(x.order);
-h+='<div class="sr sq'+(o>0?' drwr':'')+'"><div class="sn">'+esc(x.name)+'</div><div class="sc"><input class="suq" inputmode="decimal" data-u="'+x.id+'" value="'+(o||'')+'" placeholder="кол-во" title="Сколько заказать"><button class="recv" data-a="urecv" data-u="'+x.id+'"'+(o>0?'':' disabled')+' title="Всё приехало — обнулить">✓</button><button class="wide" data-a="uedit" data-u="'+x.id+'" title="Переименовать / удалить">✎</button></div></div>';});
+h+='<div class="sr sq'+(o>0?' drwr':'')+(SSEL['u:'+x.id]?' ssel':'')+'"><div class="sn"><input type="checkbox" class="ssc" data-ssel="u:'+x.id+'"'+(SSEL['u:'+x.id]?' checked':'')+' title="Выбрать для листа на поставку"> '+esc(x.name)+'</div><div class="sc"><input class="suq" inputmode="decimal" data-u="'+x.id+'" value="'+(o||'')+'" placeholder="кол-во" title="Сколько заказать"><button class="recv" data-a="urecv" data-u="'+x.id+'"'+(o>0?'':' disabled')+' title="Всё приехало — обнулить">✓</button><button class="wide" data-a="uedit" data-u="'+x.id+'" title="Переименовать / удалить">✎</button></div></div>';});
 h+='</div>';}h+='</section>';});
 if(!shown)return '<div class="empty"><b>Ничего не найдено</b></div>';
 return '<div class="tiles"><div class="tile"><span>В заявке</span><b>'+r2(gr)+'</b></div></div><div class="notebox" style="margin:0 0 10px">Впишите количество — через 10 минут после последней правки придёт одно общее уведомление. Галочка ✓ — позиция приехала, количество обнулится. Остатки склада по этим позициям не ведём.</div>'+h;}
@@ -2031,12 +2044,21 @@ if(!rows.length){toast('Заявка пуста');return;}
 if(!confirm('Закрыть заявку «'+l+'»? Позиций: '+rows.length+'. Остаток не меняется.'))return;
 var ch=[];rows.forEach(function(x){ch.push({kind:'uord',id:x.id,to:0});});
 tx('Заявка закрыта · '+l,ch);toast('📥 Закрыто '+rows.length);}
-function supPrint(kind){var title,rows=[],tot=0;
+function ssRows(kind){var out=[];
+ if(kind==='steel')metal.rows.forEach(function(r){if(r.sup&&SSEL['m:'+r.id])out.push({key:'m:'+r.id,r:r,o:r2(r.order)});});
+ else supply.forEach(function(x){if((kind==='boxes'?x.list==='Коробки':x.list!=='Коробки')&&SSEL['u:'+x.id])out.push({key:'u:'+x.id,x:x,o:r2(x.order)});});
+ return out;}
+function ssCount(kind){try{return ssRows(kind).length;}catch(e){return 0;}}
+function ssAll(kind,on){if(kind==='steel')metal.rows.forEach(function(r){if(r.sup){if(on&&r2(r.order)>0)SSEL['m:'+r.id]=1;else if(!on)delete SSEL['m:'+r.id];}});
+ else supply.forEach(function(x){if(kind==='boxes'?x.list==='Коробки':x.list!=='Коробки'){if(on&&r2(x.order)>0)SSEL['u:'+x.id]=1;else if(!on)delete SSEL['u:'+x.id];}});}
+function supPrint(kind){var title,rows=[],tot=0,sel=ssRows(kind);
+if(!sel.length){toast('Отметьте галочками позиции для листа на поставку');return;}
+var withQty=sel.filter(function(s){return s.o>0;});if(!withQty.length){toast('У выбранных позиций не указано количество в заявке');return;}
 if(kind==='steel'){title='Сталь и металл';
-metal.rows.filter(function(r){return r.sup&&r2(r.order)>0;}).sort(function(a,b){return(a.supOrd||999)-(b.supOrd||999);}).forEach(function(r){var k=kgOf(r),o=r2(r.order);tot+=o;rows.push({g:r.group,n:r.supName||mLbl(r),q:o,w:k?fKg(o*k):'',t:r.note||''});});}
+withQty.sort(function(a,b){return(a.r.supOrd||999)-(b.r.supOrd||999);}).forEach(function(s){var r=s.r,k=kgOf(r),o=s.o;tot+=o;rows.push({g:r.group,n:r.supName||mLbl(r),q:o,w:k?fKg(o*k):'',t:r.note||''});});}
 else{title=kind==='boxes'?'Коробки и упаковка':'Расходники и прочее';
-supply.filter(function(x){return(kind==='boxes'?x.list==='Коробки':x.list!=='Коробки')&&r2(x.order)>0;}).forEach(function(x){var o=r2(x.order);tot+=o;rows.push({g:x.list,n:x.name,q:o,w:'',t:''});});}
-if(!rows.length){toast('Заявка пуста');return;}
+withQty.forEach(function(s){var x=s.x;tot+=s.o;rows.push({g:x.list,n:x.name,q:s.o,w:'',t:''});});}
+var skipped=sel.length-withQty.length;if(skipped)toast('Без количества пропущено: '+skipped);
 var h='<div class="doc"><h2>Заявка на поставку — '+esc(title)+'</h2><p>Дата: <b>'+rD(tRu())+'</b> · Позиций: <b>'+rows.length+'</b> · Всего: <b>'+r2(tot)+' шт</b></p><table><tr><th class="n">№</th><th>Группа</th><th>Наименование</th><th class="c">Кол-во</th>'+(kind==='steel'?'<th class="c">Вес, кг</th>':'')+'<th>Примечание</th><th class="mk">Отметка</th></tr>';
 rows.forEach(function(r,i){h+='<tr><td class="n">'+(i+1)+'</td><td>'+esc(r.g)+'</td><td>'+esc(r.n)+'</td><td class="c"><b>'+r.q+'</b></td>'+(kind==='steel'?'<td class="c">'+(r.w||'—')+'</td>':'')+'<td>'+esc(r.t)+'</td><td></td></tr>';});
 h+='<tr><td colspan="3"><b>Итого</b></td><td class="c"><b>'+r2(tot)+'</b></td>'+(kind==='steel'?'<td></td>':'')+'<td colspan="2"></td></tr></table><p class="sign">Согласовал: ______________ &nbsp;&nbsp; Поставщик: ______________ &nbsp;&nbsp; Срок: ______________</p></div>';
@@ -2913,11 +2935,11 @@ var h='<div class="notebox">Таблица уходит в буфер — вст
 $('#m').innerHTML='<div class="sheet"><div class="shd"><b>Выгрузка прайса в 1С</b><button data-a="x">✕</button></div><div class="sbody">'+h+'</div></div>';$('#m').hidden=false;}
 /* ===== ПАНЕЛИ ИНСТРУМЕНТОВ, ДОСТУП, ЗАГРУЗКА РАЗДЕЛОВ ===== */
 function rSub(){var sb=$('#sub'),sc=secOf(tab),h='';
-if(sc==='orders'){h='<button class="cb" data-a="vexp">▾ Развернуть все</button><button class="cb" data-a="vcol">▴ Свернуть все</button><button class="cb'+(drwOnly?' won':'')+'" data-a="drwonly">'+ic('draw')+' Чертёж</button><button class="cb'+(lateOnly?' won':'')+'" data-a="lateonly">'+ic('late')+' Просроченные</button><button class="cb" data-a="drwlist">Задание конструктору</button>';}
+if(sc==='orders'){h='<button class="cb" data-a="vexp">▾ Развернуть все</button><button class="cb" data-a="vcol">▴ Свернуть все</button><button class="cb'+(drwOnly?' won':'')+'" data-a="drwonly">'+ic('draw')+' Чертёж</button><button class="cb'+(lateOnly?' won':'')+'" data-a="lateonly">'+ic('late')+' Просроченные</button><button class="cb" data-a="drwlist">Задание конструктору</button><button class="cb ofsbtn" data-a="ofs" title="Развернуть таблицу заказов на весь экран (Esc — выйти)">⛶ Во весь экран</button>';}
 else if(tab==='prod'){h='<button class="pri" data-a="bnew" style="font-size:11.5px;padding:5px 11px;border-radius:16px">+ Блок</button>'+(unl()?'<button class="cb on" data-a="normlock">'+ic('unlock')+' Нормы открыты</button>':'<button class="cb" data-a="normunlock">'+ic('lock')+' Нормы под PIN</button>')+'<button class="cb'+(lowOnly?' won':'')+'" data-a="lowonly">'+ic('low')+' Дефицит</button>';if(uHas('share'))h+='<button class="cb" data-a="share">'+ic('link')+' Ссылка клиенту</button>';if(uHas('users'))h+='<button class="cb" data-a="bakopen">'+ic('archive')+' Бэкапы</button><button class="cb" data-a="fcopen">'+ic('trend')+' Прогноз</button>';}
 else if(tab==='metal')h='<button class="cb" data-a="mnew" data-g="">+ Позиция металла</button><span class="hint">обрезки ведутся отдельно и в заявку не попадают</span>';
-else if(tab==='steel')h='<button class="cb" data-a="sprint" data-k="steel">'+ic('printer')+' Заявка A4</button><button class="cb on" data-a="mrecvall">'+ic('inbox')+' Принять всё</button><button class="cb" data-a="oclear">Очистить заявку</button>';
-else if(tab==='boxes'||tab==='cons'){var ls=tab==='boxes'?'Коробки':'Расходники';h='<button class="cb" data-a="unew" data-l="'+ls+'">+ Позиция</button><button class="cb" data-a="sprint" data-k="'+tab+'">'+ic('printer')+' Заявка A4</button><button class="cb on" data-a="urecvlist" data-l="'+ls+'">'+ic('inbox')+' Принять всё</button>';}
+else if(tab==='steel')h='<button class="cb" data-a="ssall" data-k="steel">☑ Выбрать позиции с заявкой</button><button class="cb" data-a="ssnone" data-k="steel">Снять выбор</button><button class="cb on" data-a="sprint" data-k="steel">'+ic('printer')+' Лист на поставку'+(ssCount('steel')?' ('+ssCount('steel')+')':'')+'</button><button class="cb on" data-a="mrecvall">'+ic('inbox')+' Принять всё</button><button class="cb" data-a="oclear">Очистить заявку</button>';
+else if(tab==='boxes'||tab==='cons'){var ls=tab==='boxes'?'Коробки':'Расходники';h='<button class="cb" data-a="unew" data-l="'+ls+'">+ Позиция</button><button class="cb" data-a="ssall" data-k="'+tab+'">☑ Выбрать позиции с заявкой</button><button class="cb" data-a="ssnone" data-k="'+tab+'">Снять выбор</button><button class="cb on" data-a="sprint" data-k="'+tab+'">'+ic('printer')+' Лист на поставку'+(ssCount(tab)?' ('+ssCount(tab)+')':'')+'</button><button class="cb on" data-a="urecvlist" data-l="'+ls+'">'+ic('inbox')+' Принять всё</button>';}
 else if(tab==='rb')h='<button class="cb" data-a="rbp">Партнёры</button><button class="cb" data-a="rba">+ Начислить</button><button class="cb on" data-a="rbw">− Списать</button>'+(uHas('share')?'<button class="cb" data-a="rbshare">'+ic('link')+' Ссылка партнёру</button>':'');
 else if(tab==='price'){h=(uHas('share')?'<button class="cb" data-a="prlink">'+ic('link')+' Ссылки</button>':'')+'<button class="cb" data-a="pradd">+ Позиция</button><button class="cb" data-a="primp">Импорт</button><button class="cb'+(prQ==='ord'?' on':'')+'" data-a="prord">Заявки клиентов</button><button class="cb" data-a="kplist">КП</button><button class="cb" data-a="padj">% Цены</button><button class="cb" data-a="ktopen">'+ic('orders')+' Шаблоны</button><button class="cb" data-a="exp1c">⧉ В 1С</button>';
 if(cD&&prQ!=='ord'){var n=Object.keys(prSel).length,s=0;(cD.price||[]).forEach(function(r){if(prSel[r.id])s+=r2(r.retail*(1-(cD.dealer||0)/100))*(prQty[r.id]||1);});
@@ -2995,6 +3017,9 @@ else if(a==='chattx'){CH.att=null;chPaintAtt();}
 else if(a==='chedit'){var mm=(CH.msgs[CH.cur]||[]).filter(function(x){return x.id===D.m;})[0];if(mm){CH.edit=mm.id;var tb=$('#chin');if(tb){tb.value=mm.text;tb.focus();tb.style.height='auto';tb.style.height=Math.min(140,tb.scrollHeight)+'px';}chPaintEdit();}}
 else if(a==='chedx'){CH.edit=null;var tb2=$('#chin');if(tb2){tb2.value=CH.draft[CH.cur]||'';}chPaintEdit();}
 else if(a==='chdel'){if(!confirm('Удалить сообщение? Это нельзя отменить.'))return;var room1=CH.cur,mid=D.m;google.script.run.withSuccessHandler(function(){chMerge(room1,[{id:mid,room:room1,ts:0,upd:Date.now(),del:true}]);if(chOn()&&CH.cur===room1)chPaintMsgs(false);chLoadState();}).withFailureHandler(function(e){toast('Не удалено: '+e.message);}).chatDelete(UTOK,mid);}
+else if(a==='ofs'){ordFull();}
+else if(a==='ssall'){ssAll(D.k,true);render();}
+else if(a==='ssnone'){ssAll(D.k,false);render();}
 else if(a==='chopen'){chOpen(D.r);}
 else if(a==='chback'){CH.view='list';CH.cur=null;var rr=$('#chatRoot');if(rr)rr.className='chat inlist';chPaintList();}
 else if(a==='chsend'){chSend();}
@@ -3260,10 +3285,8 @@ if(t.classList.contains('sqi')){var sq=sF(t.dataset.s);if(!sq)return;
 var nv2=parseFloat(String(t.value).replace(',','.'));if(isNaN(nv2))t.value=sq.qty;else sSet(sq.id,nv2);return;}
 if(t.classList.contains('sm')){if(!unl()){pinForm('n');return;}
 var sm=sF(t.dataset.s);if(!sm)return;
-var v2=fn(t.value),bb=stock.blocks.find(function(x){return x.name===sm.block;});
-var base=v2/((bb&&bb.mults[bb.cols.indexOf(sm.col)])||1),ch=[];
-stock.items.forEach(function(x){if(x.block===sm.block&&x.row===sm.row){var mm=(bb&&bb.mults[bb.cols.indexOf(x.col)])||1;ch.push({kind:'snorm',id:x.id,to:r2(base*mm)});}});
-tx('Нормы '+sm.row,ch);return;}
+var v2=fn(t.value);
+tx('Норма '+sm.row+(sm.col&&sm.col!=='Кол-во, шт'?' · '+sm.col:''),[{kind:'snorm',id:sm.id,to:r2(v2)}]);return;}
 if(t.classList.contains('mq')){var r=mF(t.dataset.m);if(!r)return;
 var mn=parseFloat(String(t.value).replace(',','.'));if(isNaN(mn))t.value=r.qty;else tx('Металл '+mLbl(r),[{kind:'mqty',id:r.id,to:r2(mn),abs:true}]);return;}
 if(t.classList.contains('oq')){var ro=mF(t.dataset.m);if(!ro)return;tx('Заявка '+mLbl(ro),[{kind:'mord',id:ro.id,to:Math.max(0,fn(t.value))}]);return;}
@@ -3365,6 +3388,7 @@ window.addEventListener('focus',function(){if(Date.now()-LASTPULL>20000)syncChec
 document.addEventListener('focusout',function(){setTimeout(function(){if(DVER===''&&!editingNow())syncCheck(false);},300);});
 
 /* ===== ЧАТ ===== */
+var SSEL={};
 var CH={st:null,cur:null,msgs:{},lastTs:{},filter:null,ref:null,att:null,edit:null,draft:{},view:'list',badge:0,tmp:0,extra:{},cver:null};
 var ROLE_N={owner:'Руководство',manager:'Менеджеры',shop:'Производство'};
 function chOn(){return tab==='chat';}
@@ -3496,9 +3520,17 @@ function goHash(){var h=String(location.hash||'').replace(/^#/,'');if(!window.__
  else if(h==='supply'){tab='steel';lastT.supply='steel';cSide();render();}
  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
 window.addEventListener('hashchange',goHash);
-document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='chfile'&&t.files&&t.files[0]){chPickFile(t.files[0]);t.value='';}});
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.ssel){if(t.checked)SSEL[t.dataset.ssel]=1;else delete SSEL[t.dataset.ssel];var rw=t.closest('tr,.sr');if(rw)rw.classList.toggle('ssel',t.checked);try{rSub();}catch(x){}return;}
+ if(t&&t.id==='chfile'&&t.files&&t.files[0]){chPickFile(t.files[0]);t.value='';}});
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.id==='chin'){CH.draft[CH.cur]=t.value;t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px';}});
 document.addEventListener('keydown',function(e){var t=e.target;if(t&&t.id==='chin'&&e.key==='Enter'&&!e.shiftKey&&!(typeof isMob==='function'&&isMob())){e.preventDefault();chSend();}},true);
+
+/* ===== ЗАКАЗЫ НА ВЕСЬ ЭКРАН ===== */
+function ordFull(on){var b=document.body;if(on===undefined)on=!b.classList.contains('ofs');b.classList.toggle('ofs',on);
+ try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(function(){});if(!on&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});}catch(e){}
+ setTimeout(fitTable,30);setTimeout(fitTable,350);}
+document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement&&document.body.classList.contains('ofs')){document.body.classList.remove('ofs');setTimeout(fitTable,30);}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.body.classList.contains('ofs')&&$('#m')&&$('#m').hidden){ordFull(false);}});
 /* ===== УПРАВЛЕНИЕ С КЛАВИАТУРЫ (компьютер) ===== */
 function kbHelp(){showForm('Горячие клавиши',{},function(){return[
 {t:'note',l:'Везде: 1–6 — разделы · N — новый заказ · / или Ctrl+K — поиск · Ctrl+Z / Ctrl+Y — отмена/возврат · Esc — закрыть окно · ? — эта подсказка.'},
