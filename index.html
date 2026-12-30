@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="СМ"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script src="config.js"></script>
+<link rel="stylesheet" href="assets/timesheet/timesheet.css">
+<script src="assets/timesheet/timesheet.js"></script>
 <script>
 /* Мост к Apps Script: старый вызов google.script.run.имя(...) превращается в запрос к API (POST, без служебных заголовков — так браузер не делает лишний preflight). */
 (function(){
@@ -1306,8 +1308,8 @@ stock:{i:ic('stock'),n:'Склад',t:[['prod','Продукция'],['metal','�
 supply:{i:ic('supply'),n:'Снабжение',t:[['steel','Сталь'],['boxes','Коробки'],['cons','Расходники']]},
 calc:{i:ic('calc'),n:'Расчёт',t:[['price','Прайс'],['nonstd','Нестандарт'],['zont','Зонты']]},
 fin:{i:ic('fin'),n:'Финансы',t:[['rep','Отчёт'],['cash','Касса'],['rb','Ретробонус'],['log','Журнал']]},
-chat:{i:ic('chat'),n:'Чат',t:[['chat','Чаты']]}};
-var SK=['dash','orders','stock','supply','calc','fin','chat'],lastT={dash:'dash',orders:'work',stock:'prod',supply:'steel',calc:'price',fin:'rep',chat:'chat'};
+chat:{i:ic('chat'),n:'Чат',t:[['chat','Чаты']]},timesheet:{i:'<svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2m4 0h2"/></svg>',n:'Табель',t:[['timesheet','Учёт времени']]}};
+var SK=['dash','orders','stock','supply','calc','fin','chat','timesheet'],lastT={dash:'dash',orders:'work',stock:'prod',supply:'steel',calc:'price',fin:'rep',chat:'chat',timesheet:'timesheet'};
 function secOf(t){for(var i=0;i<SK.length;i++){var k=SK[i];for(var j=0;j<SECS[k].t.length;j++)if(SECS[k].t[j][0]===t)return k;}return 'orders';}
 var orders=[],shipped=null,stock=null,metal=null,supply=null,warns=[];
 var tab='work',drwOnly=false,lowOnly=false,lateOnly=false,mSearch=false,freshBlk='';
@@ -1335,7 +1337,7 @@ function bView(){$('#list').innerHTML='<div class="boot"><h3>'+(B.msg?''+ic('low
 $('#sub').hidden=true;$('#srch').hidden=true;$('#msbtn').hidden=true;$('#new').hidden=true;$('#tt').textContent='Диагностика';$('#seg').innerHTML='';$('#nav').innerHTML='';$('#mnav').innerHTML='';}
 function bFail(m,h){clearTimeout(bT);B.msg=m;B.hint=h||'';bView();}
 function hb(){return typeof google!=='undefined'&&google.script&&google.script.run;}
-function uLoginUI(){window.__ok=false;document.body.classList.add('login');$('#m').hidden=true;
+function uLoginUI(){TS.reset();window.__ok=false;document.body.classList.add('login');$('#m').hidden=true;
 $('#sub').hidden=true;$('#srch').hidden=true;$('#msbtn').hidden=true;$('#new').hidden=true;
 $('#tt').textContent='Вход';$('#seg').innerHTML='';$('#nav').innerHTML='';$('#mnav').innerHTML='';
 $('#list').innerHTML='<div class="ulog"><div class="ulc"><div class="ulb"><div class="logo" role="img" aria-label="СМ"></div><div><b>Производство</b><small>Стальная мебель</small></div></div><h2>Вход в систему</h2><p>Выберите пользователя и введите пароль. Права определяются ролью.</p><div class="ult" id="ult"><div class="mute">Загружаю список…</div></div><label>Пароль<input type="password" id="ulpw" inputmode="numeric" placeholder="••••••••"></label><div class="ulmsg" id="ulmsg"></div><label class="rem"><input type="checkbox" id="ulrem" checked><span>Запомнить меня на этом устройстве</span></label><button class="go" id="ulgo">Войти</button></div></div>';
@@ -1423,6 +1425,7 @@ function cnt(){var c={work:0,ready:0,shipped:(shipped||[]).length,drw:0,late:0,l
 orders.forEach(function(o){if(o.status==='work')c.work++;else if(o.status==='ready')c.ready++;if(o.drawing)c.drw++;if(late(o))c.late++;});
 if(stock)c.low=stock.items.filter(low).length;return c;}
 function selOf(el){var d=el.dataset||{};
+if(el.hasAttribute('data-ts-col')&&el.closest('[data-ts-row]'))return '[data-ts-row="'+el.closest('[data-ts-row]').dataset.tsRow+'"] [data-ts-col="'+el.dataset.tsCol+'"]';
 if(el.classList.contains('v'))return '.v[data-i="'+d.i+'"][data-s="'+d.s+'"]';
 if(el.classList.contains('pnote'))return '.pnote[data-i="'+d.i+'"]';
 if(el.classList.contains('sqi'))return '.sqi[data-s="'+d.s+'"]';
@@ -1546,6 +1549,7 @@ else if(tab==='cash')html=cashView();
 else if(tab==='rb')html=rbView();
 else if(tab==='price')html=priceView();
 else if(tab==='chat')html=chatView();
+else if(tab==='timesheet')html=TS.view();
 else if(tab==='nonstd')html=nsView();
 else if(tab==='zont')html=znView();
 else html=ordersView();
@@ -2984,6 +2988,7 @@ else if(tab==='dash')h='';
 else if(tab==='log'||tab==='jlog')h='<button class="cb" data-a="lgapply">⟳ Обновить</button><button class="cb" data-a="lgcopy">⧉ Для Excel</button>'+(uHas('users')?'<button class="cb" data-a="bakopen">'+ic('archive')+' Бэкапы</button>':'');
 sb.innerHTML=h;sb.hidden=!h;var ft=document.getElementById('ftog');if(ft)ft.hidden=!h;fcApply();}
 function ensure(t){
+if(t==='timesheet')TS.ensure();
 if(t==='prod'&&!stock)loadStock();
 if((t==='metal'||t==='steel')&&!metal)loadMetal();
 if((t==='boxes'||t==='cons')&&!supply)loadSupply();
@@ -3041,7 +3046,7 @@ else if(a==='menu'){var s=$('#side'),sc0=$('#scrim'),on=!s.classList.contains('s
 else if(a==='msearch'){mSearch=!mSearch;rTool();if(mSearch){var qi=$('#q');if(qi)try{qi.focus();}catch(x){}}}
 else if(a==='clearflt'){lowOnly=false;drwOnly=false;lateOnly=false;$('#q').value='';render();}
 else if(a==='calcreload'){cD=null;N2.ready=false;N2.busy=false;N2.cfg=null;if(cTok)cLoad();else render();}
-else if(a==='refresh'){if(!window.__ok){boot();return;}load();loadStock();if(shipped)loadShip();if(metal)loadMetal();if(supply)loadSupply();if(fTok){finLoad();rbLoad();}cSide();toast('Обновляю…');}
+else if(a==='refresh'){if(!window.__ok){boot();return;}if(tab==='timesheet'){var tr=document.querySelector('[data-ts="reload"]');if(tr)tr.click();return;}load();loadStock();if(shipped)loadShip();if(metal)loadMetal();if(supply)loadSupply();if(fTok){finLoad();rbLoad();}cSide();toast('Обновляю…');}
 else if(a==='tab'){tab=D.t;lastT[secOf(tab)]=tab;$('#q').value='';ensure(tab);cSide();render();}
 else if(a==='sec'){tab=lastT[D.t];$('#q').value='';ensure(tab);cSide();render();}
 else if(a==='scat')sTog(D.c,D.d==='1');
@@ -3073,7 +3078,7 @@ else if(a==='fsave'){if(!fm)return;var er=fm.onSave(fm.vals);if(er===true)return
 else if(a==='fdel'){if(fm&&fm.del)fm.del();}
 else if(a==='cp')copyTxt(D.u,function(){toast('Скопировано');});
 else if(a==='openurl'){if(D.u)window.open(D.u,'_blank');}
-else if(a==='uout'){google.script.run.withFailureHandler(function(){}).uLogout(UTOK);
+else if(a==='uout'){if(TS.saving()){toast('Дождитесь сохранения табеля');return;}if(TS.dirty()&&!confirm('Выйти и отбросить несохранённые изменения табеля?'))return;TS.reset();forgetTok();google.script.run.withFailureHandler(function(){}).uLogout(UTOK);
 UTOK='';UME=null;nTok=fTok=cTok='';fD=cD=rbD=DASH=LOGD=null;MQ=[];BULK.clear();
 try{localStorage.removeItem('crmUTok');localStorage.removeItem('crmNormTok');localStorage.removeItem('crmFinTok');localStorage.removeItem('crmCalcTok');}catch(x){}
 boot();}
