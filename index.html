@@ -1057,6 +1057,16 @@ radial-gradient(900px 600px at 10% -5%,rgba(128,156,255,.7),transparent 62%),rad
 .mi.urg .mord{background:linear-gradient(90deg,#d90f23,#ff3548);color:#fff;border-radius:6px;padding:3px 8px;font-weight:800}
 .sr.sq .sc{gap:6px}.sr.sq .suq{width:92px;text-align:center;font-weight:700}.sr.sq .recv{width:40px;height:34px;font-size:17px}.sr.sq.drwr .recv:not([disabled]){background:var(--ok);color:#fff;border-color:var(--ok)}
 
+/* ===== ПРАЙС: компактная таблица и закреплённые заголовки ===== */
+.prsheet{overflow:auto;max-height:58vh;overscroll-behavior:contain}
+.prsheet .ptab th{background:var(--sf3);color:var(--mute);font-size:11px;position:sticky;top:0;padding:8px 7px;text-align:left;white-space:nowrap;z-index:1;border-bottom:1px solid var(--line)}
+.prsheet .ptab tr:nth-child(even){background:var(--sf2)}
+.prsheet .ptab td:nth-child(3){min-width:180px}
+.prsheet .ptab td:nth-child(6) input{width:100%;min-width:85px}
+.prgroup{padding:9px 14px;background:var(--sf3);font-size:12px;font-weight:700;color:var(--mute);cursor:pointer;display:flex;gap:7px;border-bottom:1px solid var(--line);align-items:center}
+.prchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.prchips .cb{white-space:normal;text-align:left}
+@media(max-width:720px){.prsheet{max-height:none;overflow:visible}.prsheet .ptab thead{display:none}.prsheet .ptab td:nth-child(3){min-width:0}}
 /* ===== ПРАЙС НА ТЕЛЕФОНЕ: строка-карточка, цены всегда видны ===== */
 @media(max-width:720px){
 .ptab,.ptab tbody{display:block;width:100%}
@@ -2435,24 +2445,34 @@ if(!d.orders.length)return h+'<div class="empty"><b>Заявок нет</b>От�
 d.orders.forEach(function(o){h+='<section class="blk open"><div class="bh" style="cursor:default"><div class="bi s">'+ic('cart')+'</div><div class="bt"><b>'+esc(o.client)+'</b><span>'+esc(o.date)+' · '+esc(o.mode)+(o.comment?' · '+esc(o.comment):'')+'</span></div><div class="bs"><span class="pill b">'+mny(o.sum)+'</span><span class="pill'+(o.status==='done'?' ok':'')+'">'+(o.status==='done'?'обработана':'новая')+'</span><button data-a="prok" data-z="'+o.id+'">✓</button><button data-a="prz" data-z="'+o.id+'">×</button></div></div><div class="bb">';
 o.items.forEach(function(x){h+='<div class="sr"><div class="sn">'+esc(x.name)+'<div class="mute">'+esc(x.grp)+'</div></div><div class="sc"><span>'+x.qty+' × '+mny(x.price)+'</span><b>'+mny(x.sum)+'</b></div></div>';});
 h+='</div></section>';});return h;}
-var pct=d.dealer,secs=[],map={};
-d.price.forEach(function(r){if(q&&r.name.toLowerCase().indexOf(q)<0&&r.grp.toLowerCase().indexOf(q)<0&&r.sec.toLowerCase().indexOf(q)<0)return;
-if(!map[r.sec]){map[r.sec]={n:r.sec,g:{},c:0};secs.push(map[r.sec]);}
+var pct=d.dealer,secs=[],map=Object.create(null),allsecs=uq(d.price.map(function(r){return r.sec;}));
+if(prCategory&&allsecs.indexOf(prCategory)<0)prCategory='';
+
+d.price.forEach(function(r){
+if(prCategory&&r.sec!==prCategory)return;
+if(prSelectedOnly&&!prSel[r.id])return;
+var words=q.replace(/[х×]/g,'x').split(/\s+/).filter(Boolean),hay=[r.name,r.grp,r.sec].join(' ').toLowerCase().replace(/[х×]/g,'x');
+if(words.some(function(w){return hay.indexOf(w)<0;}))return;
+if(!map[r.sec]){map[r.sec]={n:r.sec,g:Object.create(null),c:0};secs.push(map[r.sec]);}
 var s=map[r.sec];if(!s.g[r.grp])s.g[r.grp]={n:r.grp,items:[]};s.g[r.grp].items.push(r);s.c++;});
 var wp=d.price.filter(function(r){return r.imgKey;}).length;
+var visible=secs.reduce(function(n,s){return n+s.c;},0);
 var h='<div class="cbox prdisc"><b>Дилерская скидка, %</b><input id="dpc" type="number" min="0" max="90" value="'+pct+'" style="width:76px;text-align:center;font-weight:700"><button class="pri" data-a="prdp">Применить</button><span class="mute">фото у '+wp+' из '+d.price.length+'</span></div>';
+h+='<div class="prchips">'+[''].concat(allsecs).map(function(sec){return '<button class="cb'+(prCategory===sec?' on':'')+'" data-a="prcategory" data-v="'+esc(sec)+'">'+esc(sec||'Все разделы')+'</button>';}).join('')+'<button class="cb'+(prSelectedOnly?' on':'')+'" data-a="prselected">Только выбранные</button><button class="cb" data-a="prcollapse">Свернуть все</button><span class="hint">'+visible+' из '+d.price.length+' поз.</span></div>';
 if(!secs.length)return h+'<div class="empty"><b>Ничего не найдено</b></div>';
-secs.forEach(function(s){var so=!!q||isOp('pr-'+s.n,false);
-h+='<section class="blk'+(so?' open':'')+'"><div class="bh" data-a="scat" data-c="pr-'+esc(s.n)+'" data-d="0"><div class="bi">📁</div><div class="bt"><b>'+esc(s.n)+'</b><span>'+Object.keys(s.g).length+' групп</span></div><div class="bs"><span class="pill">'+s.c+'</span><span class="pill b">'+(so?'▴':'▾')+'</span></div></div>';
+secs.forEach(function(s){var so=!!q||prSelectedOnly||isOp('pr-'+s.n,!!prCategory);
+h+='<section class="blk'+(so?' open':'')+'"><div class="bh" data-a="scat" data-c="pr-'+esc(s.n)+'" data-d="'+(prCategory?'1':'0')+'"><div class="bi">📁</div><div class="bt"><b>'+esc(s.n)+'</b><span>'+Object.keys(s.g).length+' групп</span></div><div class="bs"><span class="pill">'+s.c+'</span><span class="pill b">'+(so?'▴':'▾')+'</span></div></div>';
 if(so){h+='<div class="bb">';
-Object.keys(s.g).forEach(function(gn){var g=s.g[gn],go=!!q||isOp('prg-'+s.n+gn,true);
-h+='<div style="padding:8px 14px;background:var(--sf3);font-size:12px;font-weight:700;color:var(--mute);cursor:pointer;display:flex;gap:7px;border-bottom:1px solid var(--line)" data-a="scat" data-c="prg-'+esc(s.n+gn)+'" data-d="1">'+(go?'▾':'▸')+' '+esc(gn)+'<span style="margin-left:auto">'+g.items.length+'</span></div>';
+Object.keys(s.g).sort(function(a,b){return a.localeCompare(b,'ru',{numeric:true});}).forEach(function(gn){var g=s.g[gn],go=!!q||prSelectedOnly||isOp('prg-'+s.n+'|'+gn,false);
+h+='<div class="prgroup" data-a="scat" data-c="prg-'+esc(s.n+'|'+gn)+'" data-d="0">'+(go?'▾':'▸')+' '+esc(gn)+'<span style="margin-left:auto">'+g.items.length+'</span></div>';
 if(go)h+=prTable(g.items,pct);});h+='</div>';}
 h+='</section>';});return h;}
-function prTable(items,pct){var h='<table class="ptab"><tbody>';
+var prCategory='',prSelectedOnly=false;
+function prTable(items,pct){var h='<div class="prsheet"><table class="ptab"><thead><tr><th>КП</th><th>Фото</th><th>Наименование</th><th></th><th>Кол-во</th><th>Розница, ₽</th><th>Дилер, ₽</th><th></th></tr></thead><tbody>';
+items=items.slice().sort(function(a,b){return a.name.localeCompare(b.name,'ru',{numeric:true});});
 items.forEach(function(r){var dp2=r2(r.retail*(1-pct/100)),on=!!prSel[r.id];
 h+='<tr'+(on?' style="background:var(--blue-xl)"':'')+'><td style="width:30px"><input type="checkbox" data-prc="'+r.id+'"'+(on?' checked':'')+' style="width:17px;height:17px;accent-color:#1257D6"></td><td style="width:52px">'+picBox(r,'pic',24)+'</td><td>'+esc(r.name)+'</td><td style="width:28px"><button class="ibtn" data-a="prinfo" data-p="'+r.id+'">i</button></td><td style="width:58px"><input type="number" min="1" data-prq="'+r.id+'" value="'+(prQty[r.id]||1)+'"'+(on?'':' disabled')+' style="width:52px;text-align:center"></td><td style="width:100px"><input inputmode="decimal" data-pr="'+r.id+'" value="'+r.retail+'"></td><td style="width:100px;text-align:right;font-weight:700;color:var(--ok)">'+mny(dp2)+'</td><td style="width:32px"><button data-a="prdel" data-p="'+r.id+'">×</button></td></tr>';});
-h+='</tbody></table>';return h;}
+h+='</tbody></table></div>';return h;}
 function priceInfoForm(id){var r=prFind(id);if(!r)return;
 showForm('Изделие · '+r.name,{desc:r.desc||'',img:r.img||'',imgkey:r.imgKey||''},function(){
 return[{t:'pic',r:r},{t:'note',l:'Описание видят клиенты в прайсе по кнопке i и в КП. Ключ imageN перекрывает автоподбор фото.'},{k:'imgkey',l:'Ключ картинки (imageN) или пусто',p:'например image4'},{k:'desc',l:'Состав и описание изделия'},{k:'img',l:'Ссылка на своё фото (https://…)',p:'пусто — ключ или значок'}];},
@@ -2772,15 +2792,29 @@ function zfCalc(d){var mp=ZF.MAP[d.model],i=ZF.TH[d.material][String(d.thickness
 /* ZF-END */
 var ZN_MODELS=[['zvpk','Пристенный косой (ЗВПК)'],['zvpt','Пристенный трапециевидный (ЗВПТ)'],['wall_box','Пристенный коробчатый'],['zvot','Островной трапециевидный (ЗВОТ)'],['island_box','Островной коробчатый']];
 var ZN_FIN=[['aisi430_mirror','AISI 430 зеркальная'],['aisi430_brushed','AISI 430 шлифованная'],['aisi304','AISI 304 пищевая']];
-function znDef(){return{type:'exhaust',model:'zvpk',material:'steel',thickness:'0.5',finish:'aisi430_mirror',fat:false,urgent:false,L:1500,S:800,H:400,outlets:1,diameter:200,qty:1,disc:0,name:''};}
+var ZNGeometry=(function(){const finite=n=>typeof n==='number'&&Number.isFinite(n),positive=n=>finite(n)&&n>0,pt=p=>Array.isArray(p)&&p.length>=2&&p.slice(0,2).every(finite);
+const hypot=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+function hoodModel(v){const s=String(v.zm||'');return s.includes('ЗВПК')?'zvpk':s.includes('ЗВПТ')?'zvpt':s.includes('ЗВОТ')?'zvot':s.startsWith('остров')?'island_box':'wall_box'}
+function roof(v){const k=hoodModel(v),W=v.W,isl=k==='zvot'||k==='island_box',c=v.ztype==='вытяжной'?0:Math.min(250,W*(isl?.2:.28)),a=k==='zvot'?W*.25:0,b=k==='zvpk'?W*.6:k==='zvpt'?W*.55:k==='zvot'?W*.75:W;return{x0:0,x1:v.L,z0:isl?Math.max(a,c):a,z1:Math.min(b,W-c)}}
+function profile(v){const k=hoodModel(v),W=v.W,H=v.H,l=Math.min(100,H*.35);return k==='zvpk'?[[0,0],[0,H],[W,H],[W,H-l]]:k==='zvpt'?[[0,0],[0,H],[W*.55,H],[W,l],[W,0]]:k==='zvot'?[[0,0],[0,H*.45],[W*.25,H],[W*.75,H],[W,H*.45],[W,0]]:[[0,0],[0,H],[W,H],[W,0]]}
+// Circle must fit side polygon including a nominal clearance of 10 mm, not a certified flange allowance.
+function insideCircle(P,p,r){let inside=false,dist=Infinity;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[j],b=P[i],u=sub(b,a),d=dot(u,u),t=d?Math.max(0,Math.min(1,dot(sub(p,a),u)/d)):0;dist=Math.min(dist,hypot(p,lerp(a,b,t)));if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside}return inside&&dist>=r-.001}
+function hoodLayout(v){const {L,W,H}=v,d=Number(v.dia),n=Number(v.kol),ox=Number(v.offx),oy=Number(v.offy),out=[];if(![L,W,H,d].every(positive)||!Number.isInteger(n)||n<1||n>8||![ox,oy].every(finite))return{valid:false,outlets:[]};const q=roof(v),r=d/2+10;for(let i=0;i<n;i++){const f=v.wall,at=len=>len/2+ox+(i-(n-1)/2)*(d+60);if(f==='сверху'){const x=at(L),z=(q.z0+q.z1)/2+oy;out.push({face:f,x,z,d,valid:x-r>=q.x0&&x+r<=q.x1&&z-r>=q.z0&&z+r<=q.z1})}else if(f==='задняя стенка'){const x=at(L),y=H*.45+oy,edge=hoodModel(v)==='zvot'?H*.45:H;out.push({face:f,x,z:-30,y,d,valid:x-r>=0&&x+r<=L&&y-r>=0&&y+r<=edge})}else if(f==='левая стенка'||f==='правая стенка'){const z=at(W),y=H*.45+oy;out.push({face:f,x:f==='левая стенка'?-30:L+30,z,y,d,valid:insideCircle(profile(v),[z,y],r)})}else return{valid:false,outlets:[]}}return{valid:out.every(o=>o.valid),outlets:out}}
+return {hoodLayout:hoodLayout,roof:roof};})();
+function znDef(){return{type:'exhaust',model:'zvpk',material:'steel',thickness:'0.5',finish:'aisi430_mirror',fat:false,urgent:false,L:1200,S:800,H:400,outlets:1,diameter:200,wall:'сверху',offx:0,offy:0,qty:1,disc:0,name:''};}
 function znMigrate(d){d=d||{};if(d.material&&d.thickness!==undefined)return Object.assign(znDef(),d);
  var m={bw:'wall_box',bi:'island_box'},c=znDef();c.type=d.type==='su'?'supply_exhaust':'exhaust';c.model=m[d.model]||d.model||'zvpk';c.material=d.mat==='zn'?'zinc':'steel';
  c.thickness=c.material==='zinc'?(fn(d.th)>0.5?'0.7':'0.45'):(fn(d.th)>0.6?'0.8':'0.5');c.finish={g2:'aisi430_brushed',g3:'aisi304'}[d.grade]||'aisi430_mirror';
  c.fat=!!d.grease;c.urgent=!!d.urgent;c.L=d.L||1500;c.S=d.S||800;c.H=d.H||400;c.outlets=d.n||1;c.diameter=d.d||200;c.qty=d.q||1;c.disc=d.disc||0;c.name=d.name||'';c.id=d.id;return c;}
-function znErrors(c){var e=[],f=[['L','Длина'],['S','Глубина'],['H','Высота'],['outlets','Количество выходов'],['qty','Количество зонтов']];
- f.forEach(function(x){var v=Number(String(c[x[0]]).replace(',','.')),lim=ZF.LIM[x[0]];if(String(c[x[0]]).trim()===''||!isFinite(v)||v!==Math.floor(v)||v<lim[0]||v>lim[1])e.push(x[1]+': целое от '+lim[0]+' до '+lim[1]);});return e;}
+function znSiteParams(c){return{L:+c.L,W:+c.S,H:+c.H,zm:(ZN_MODELS.find(function(x){return x[0]===c.model;})||['','Пристенный коробчатый'])[1].toLowerCase().replace('звпк','ЗВПК').replace('звпт','ЗВПТ').replace('звот','ЗВОТ'),ztype:c.type==='exhaust'?'вытяжной':'приточно-вытяжной',dia:+c.diameter,kol:+c.outlets,wall:c.wall||'сверху',offx:+(c.offx||0),offy:+(c.offy||0)};}
+function znErrors(c){var e=[],f=[['L','Длина',300,2500],['S','Глубина',300,2000],['H','Высота',200,550],['outlets','Количество выходов',1,8],['qty','Количество зонтов',1,100],['offx','Смещение вдоль',-1200,1200],['offy','Смещение поперёк',-900,900]];
+ f.forEach(function(x){var v=Number(c[x[0]]);if(String(c[x[0]]).trim()===''||!Number.isInteger(v)||v<x[2]||v>x[3])e.push(x[1]+': целое от '+x[2]+' до '+x[3]);});
+ if(!ZF.MAP[c.model]||!ZF.TH[c.material]||ZF.TH[c.material][String(c.thickness)]===undefined||(c.material==='steel'&&!ZF.FIN[c.finish])||!['exhaust','supply_exhaust'].includes(c.type))e.push('Проверьте модель, тип и материал зонта.');
+ if(ZF.DIAM.indexOf(+c.diameter)<0)e.push('Выберите допустимый диаметр патрубка.');
+ if(!e.length&&!ZNGeometry.hoodLayout(znSiteParams(c)).valid)e.push('Вытяжные отверстия не помещаются на выбранной грани. Уменьшите диаметр или количество, измените расположение.');
+ return e;}
 function znCalc(){var c=znW.cur,er=znErrors(c);if(er.length)return{ok:false,errs:er,unit:0,total:0,net:0,disc:fn(c.disc)};
- var r=zfCalc(c),disc=Math.max(0,Math.min(100,fn(c.disc)));r.ok=true;r.errs=[];r.disc=disc;r.net=r2(r.total*(1-disc/100));return r;}
+ var r=zfCalc(c),disc=Math.max(0,Math.min(100,fn(c.disc)));r.ok=true;r.errs=[];r.disc=disc;r.net=r2(r.total*(1-disc/100));r.quote=+c.L>2400||+c.S>1400||+c.H>450;return r;}
 function znPick(f,list,cur){return '<div class="pick">'+list.map(function(x){return '<button class="'+(String(cur)===String(x[0])?'on':'')+'" data-a="znp" data-f="'+f+'" data-v="'+x[0]+'">'+esc(x[1])+'</button>';}).join('')+'</div>';}
 function znView(){if(!cTok)return calcGate();
  if(!znW||!znW.cur)znW={cur:znDef()};
@@ -2792,10 +2826,10 @@ function znView(){if(!cTok)return calcGate();
  +'<h4>4. Толщина металла</h4>'+znPick('thickness',steel?[['0.5','0,5 мм'],['0.8','0,8 мм']]:[['0.45','0,45 мм'],['0.7','0,7 мм']],c.thickness)
  +(steel?'<h4>5. Вид нержавеющей стали</h4>'+znPick('finish',ZN_FIN,c.finish):'')
  +'<div class="pick" style="margin-top:9px"><button class="'+(c.fat?'on':'')+'" data-a="znt" data-f="fat">С жироуловителем</button><button class="'+(c.urgent?'on':'')+'" data-a="znt" data-f="urgent">Срочно (+50%, 3–5 дней)</button></div></div>';
- h+='<div class="cbox"><h4>Размеры и выходы</h4><div class="znrow"><label>Длина L, мм (300–2400)<input inputmode="numeric" data-zn="L" value="'+esc(c.L)+'"></label><label>Глубина S, мм (300–1400)<input inputmode="numeric" data-zn="S" value="'+esc(c.S)+'"></label><label>Высота H, мм (200–450)<input inputmode="numeric" data-zn="H" value="'+esc(c.H)+'"></label><label>Выходов, шт (1–8)<input inputmode="numeric" data-zn="outlets" value="'+esc(c.outlets)+'"></label><label>Диаметр, мм<select data-zn="diameter">'+ZF.DIAM.map(function(d){return '<option value="'+d+'"'+(fn(c.diameter)===d?' selected':'')+'>'+d+'</option>';}).join('')+'</select></label><label>Количество зонтов (1–100)<input inputmode="numeric" data-zn="qty" value="'+esc(c.qty)+'"></label><label>Скидка, % (необязательно)<input inputmode="decimal" data-zn="disc" value="'+esc(c.disc)+'"></label></div>'
- +(t.ok?'<div class="mute" style="margin-top:8px">Развёртка металла: <b>'+r2(t.area*100)/100+' м²</b> · металл (себестоимость) '+mny(t.metal)+' · срок: <b>'+t.term+'</b></div>':'<div class="errbox" style="margin-top:8px">'+t.errs.map(esc).join('<br>')+'</div>')+'</div>';
+ h+='<div class="cbox"><h4>Размеры и выходы</h4><div class="znrow"><label>Длина L, мм (300–2500)<input inputmode="numeric" data-zn="L" value="'+esc(c.L)+'"></label><label>Глубина S, мм (300–2000)<input inputmode="numeric" data-zn="S" value="'+esc(c.S)+'"></label><label>Высота H, мм (200–550)<input inputmode="numeric" data-zn="H" value="'+esc(c.H)+'"></label><label>Выходов, шт (1–8)<input inputmode="numeric" data-zn="outlets" value="'+esc(c.outlets)+'"></label><label>Диаметр, мм<select data-zn="diameter">'+ZF.DIAM.map(function(d){return '<option value="'+d+'"'+(fn(c.diameter)===d?' selected':'')+'>'+d+'</option>';}).join('')+'</select></label><label>Грань выхода<select data-zn="wall">'+['сверху','задняя стенка','левая стенка','правая стенка'].map(function(w){return '<option'+(c.wall===w?' selected':'')+'>'+w+'</option>';}).join('')+'</select></label><label>Смещение вдоль, мм<input inputmode="numeric" data-zn="offx" value="'+esc(c.offx||0)+'"></label><label>Смещение поперёк, мм<input inputmode="numeric" data-zn="offy" value="'+esc(c.offy||0)+'"></label><label>Количество зонтов (1–100)<input inputmode="numeric" data-zn="qty" value="'+esc(c.qty)+'"></label><label>Скидка, % (необязательно)<input inputmode="decimal" data-zn="disc" value="'+esc(c.disc)+'"></label></div>'
+ +(t.ok?'<div class="mute" style="margin-top:8px">Развёртка металла: <b>'+r2(t.area*100)/100+' м²</b> · металл (себестоимость) '+mny(t.metal)+' · срок: <b>'+t.term+'</b></div>':'<div class="errbox" style="margin-top:8px">'+t.errs.map(esc).join('<br>')+'</div>')+(t.quote?'<div class="notebox">Размер вне обычного диапазона. Цена предварительная, требуется подтверждение инженера.</div>':'')+'</div>';
  var mdl=ZN_MODELS.filter(function(x){return x[0]===c.model;})[0]||ZN_MODELS[0],fin=ZN_FIN.filter(function(x){return x[0]===c.finish;})[0];
- h+='<div class="zsum"><img src="assets/models/'+esc(c.model)+'.webp" alt="'+esc(mdl[1])+'" onerror="this.style.display=\'none\'"><div class="zst"><b>'+esc(mdl[1])+'</b><span>'+(c.type==='supply_exhaust'?'Приточно-вытяжной':'Вытяжной')+' · '+(steel?'нерж. сталь '+String(c.thickness).replace('.',',')+' мм'+(fin?', '+esc(fin[1]):''):'цинк '+String(c.thickness).replace('.',',')+' мм')+(c.fat?' · с жироуловителем':'')+(c.urgent?' · срочно':'')+'</span><span>'+esc(c.L)+' × '+esc(c.S)+' × '+esc(c.H)+' мм · выходов '+esc(c.outlets)+' Ø'+esc(c.diameter)+'</span></div></div>';
+ h+='<div class="zsum"><img src="assets/models/'+esc(c.model)+'.webp" alt="'+esc(mdl[1])+'" onerror="this.style.display=\'none\'"><div class="zst"><b>'+esc(mdl[1])+'</b><span>'+(c.type==='supply_exhaust'?'Приточно-вытяжной':'Вытяжной')+' · '+(steel?'нерж. сталь '+String(c.thickness).replace('.',',')+' мм'+(fin?', '+esc(fin[1]):''):'цинк '+String(c.thickness).replace('.',',')+' мм')+(c.fat?' · с жироуловителем':'')+(c.urgent?' · срочно':'')+'</span><span>'+esc(c.L)+' × '+esc(c.S)+' × '+esc(c.H)+' мм · выходов '+esc(c.outlets)+' Ø'+esc(c.diameter)+' · '+esc(c.wall||'сверху')+'</span></div></div>';
  h+='<div class="tot2"><div><span>Цена за 1 шт (как на сайте)</span><b>'+(t.ok?mny(t.unit):'—')+'</b></div><div><span>× '+(t.ok?(+c.qty):'…')+' шт</span><b style="color:var(--blue)">'+(t.ok?mny(t.total):'—')+'</b></div>'+(t.ok&&t.disc>0?'<div><span>Со скидкой '+t.disc+'%</span><b class="g">'+mny(t.net)+'</b></div>':'')+'</div>';
  h+=calcsList('zont');return h;}
 /* ===== СВОДКА / ЖУРНАЛ / БЭКАПЫ / ПРОГНОЗ / ШАБЛОНЫ / ПЕРЕОЦЕНКА / ЭКСПОРТ ===== */
@@ -3138,6 +3172,9 @@ else if(a==='pradd')priceAddForm();
 else if(a==='primp')priceImportForm();
 else if(a==='prdel'){if(confirm('Удалить позицию из прайса?'))cCall('priceDelete',[cTok,D.p],function(){cLoad();});}
 else if(a==='prinfo')priceInfoForm(D.p);
+else if(a==='prcategory'){prCategory=D.v||'';render();}
+else if(a==='prselected'){prSelectedOnly=!prSelectedOnly;render();}
+else if(a==='prcollapse'){prCategory='';prSelectedOnly=false;Object.keys(sop).forEach(function(k){if(k.indexOf('pr-')===0||k.indexOf('prg-')===0)delete sop[k];});Object.keys(scl).forEach(function(k){if(k.indexOf('pr-')===0||k.indexOf('prg-')===0)delete scl[k];});$('#q').value='';render();}
 else if(a==='prord'){prQ=prQ==='ord'?'':'ord';render();}
 else if(a==='prclr'){prSel={};prQty={};render();}
 else if(a==='prlink')priceLinksForm();
@@ -3177,6 +3214,7 @@ else if(a==='znt'){znW.cur[D.f]=!znW.cur[D.f];render();}
 else if(a==='znsave'){var R2=znCalc(),nm3=String(znW.cur.name||'').trim();
 if(!nm3){toast('Впишите название расчёта');return;}
 if(!R2.ok){toast(R2.errs[0]);return;}
+if(R2.quote&&!confirm('Размер нестандартный. Сохранить предварительный расчёт, требующий подтверждения цены инженером?'))return;
 cCall('calcSave',[cTok,{id:znW.cur.id||'',name:nm3,kind:'zont',data:znW.cur,cost:R2.unit,k:1,price:R2.net}],function(){toast('Расчёт сохранён');cLoad();});}
 else if(a==='znnew'){znW.cur=znDef();render();}
 else if(a==='cload'){var rec=(cD.calcs||[]).filter(function(x){return x.id===D.c;})[0];if(!rec)return;
@@ -3261,7 +3299,7 @@ if(t.id==='n2k'||t.id==='n2qty'){render();return;}
 if(t.dataset&&t.dataset.bs!==undefined){if(t.checked)BULK.add(t.dataset.bs);else BULK.delete(t.dataset.bs);var rw=t.closest('tr');if(rw)rw.classList.toggle('bsel',t.checked);bulkBar();return;}
 if(t.dataset&&t.dataset.prc!==undefined){var id=t.dataset.prc;if(t.checked){prSel[id]=1;prQty[id]=prQty[id]||1;}else delete prSel[id];render();return;}
 if(t.dataset&&t.dataset.prq!==undefined){prQty[t.dataset.prq]=Math.max(1,fn(t.value)||1);rSub();return;}
-if(t.dataset&&t.dataset.pr!==undefined){var pid=t.dataset.pr,v=fn(t.value);cCall('priceSet',[cTok,pid,v],function(){cD.price.forEach(function(r){if(r.id===pid)r.retail=v;});render();});return;}
+if(t.dataset&&t.dataset.pr!==undefined){var pid=t.dataset.pr,v=Number(String(t.value).trim().replace(',','.'));if(!String(t.value).trim()||!Number.isFinite(v)||v<=0){toast('Укажите цену больше нуля');render();return;}cCall('priceSet',[cTok,pid,v],function(){cD.price.forEach(function(r){if(r.id===pid)r.retail=v;});render();});return;}
 if(t.dataset&&t.dataset.n2p){var k=t.dataset.n2p;N2.tp[k]=k==='border'?!!n2num(t.value):(k==='frame'||k==='shelf'?t.value:n2num(t.value));return;}
 if(t.dataset&&t.dataset.n2d){N2.tq.d[+t.dataset.n2d]=n2num(t.value);return;}
 if(t.dataset&&t.dataset.n2c){N2.cp.d[+t.dataset.n2c]=n2num(t.value);return;}
