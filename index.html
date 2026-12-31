@@ -1057,6 +1057,11 @@ radial-gradient(900px 600px at 10% -5%,rgba(128,156,255,.7),transparent 62%),rad
 .mi.urg .mord{background:linear-gradient(90deg,#d90f23,#ff3548);color:#fff;border-radius:6px;padding:3px 8px;font-weight:800}
 .sr.sq .sc{gap:6px}.sr.sq .suq{width:92px;text-align:center;font-weight:700}.sr.sq .recv{width:40px;height:34px;font-size:17px}.sr.sq.drwr .recv:not([disabled]){background:var(--ok);color:#fff;border-color:var(--ok)}
 
+/* Dealer-inspired price tree, scoped solely to price */
+.pr2tools{background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}.pr2filters,.pr2actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.pr2filters select{min-width:145px;flex:1;max-width:100%;height:38px}.pr2actions label{display:flex;gap:6px;align-items:center;font-size:12px}.pr2actions #dpc{width:62px}.pr2status{font-size:12px;color:var(--mute)}
+.pr2group,.pr2model{border:1px solid var(--line);border-radius:8px;margin:6px 0;overflow:hidden;background:var(--sf)}.pr2summary{width:100%;display:flex;align-items:center;gap:9px;text-align:left;border:0;border-radius:0;background:var(--sf2);padding:10px;color:var(--ink);cursor:pointer}.pr2summary strong{flex:1;font-size:13px;font-weight:650;overflow-wrap:anywhere}.pr2chev{color:var(--mute);width:12px;flex-shrink:0}.pr2count{font-size:11px;color:var(--mute);white-space:nowrap;margin-left:auto}.pr2group.lvl0>.pr2summary{background:#ff6327;color:white}.pr2group.lvl0>.pr2summary .pr2count,.pr2group.lvl0>.pr2summary .pr2chev{color:white}.pr2content{padding:3px 9px 5px}.pr2model .pr2summary{background:var(--sf3)}.pr2pic{width:58px;height:44px;background:white;border-radius:5px;flex:none;display:grid;place-items:center;overflow:hidden}.pr2pic img{width:100%;height:100%;object-fit:contain}
+.pr2scroll{overflow-x:auto}.pr2table{width:100%;border-collapse:collapse;font-size:12px}.pr2table th,.pr2table td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line)}.pr2table th{background:var(--sf3);font-size:11px;color:var(--mute);white-space:nowrap}.pr2table td:nth-child(2){min-width:175px}.pr2table input[data-pr]{width:90px}.pr2table input[data-prq]{width:60px}.pr2dealer{color:var(--ok);font-weight:700;white-space:nowrap}.pr2on{background:var(--blue-xl)}
+@media(max-width:720px){.pr2filters select{flex:1 1 130px;min-width:0}.pr2content{padding:2px 3px}.pr2summary{padding:8px 5px;gap:5px}.pr2summary strong{font-size:12px}.pr2pic{width:44px;height:36px}.pr2table{min-width:510px}.pr2table td:nth-child(2){min-width:140px}.pr2table th,.pr2table td{padding:5px}.pr2table input[data-pr]{width:72px}.pr2table input[data-prq]{width:46px}}
 /* ===== ПРАЙС НА ТЕЛЕФОНЕ: строка-карточка, цены всегда видны ===== */
 @media(max-width:720px){
 .ptab,.ptab tbody{display:block;width:100%}
@@ -2415,7 +2420,7 @@ function saveTok(tok,rem,login){try{if(rem){localStorage.setItem('crmUTok',tok);
 var SHM=['РАСКЛ.','ЛАЗЕР','ГИБКА','СВАРКА','УПАК.'];
 function isvg(k,s){return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+(IPC[k]||IPC.gn)+'"/></svg>';}
 function ihtml(r,s){if(r.img)return '<img src="'+esc(r.img)+'" alt="">';var k=r.imgKey||'';if(k&&IMGC[k])return '<img src="'+IMGC[k]+'" alt="">';return artSvg(r,s);}
-function picBox(r,cls,s){return '<div class="'+cls+'" data-imgk="'+esc(r.imgKey||'')+'">'+ihtml(r,s)+'</div>';}
+function picBox(r,cls,s){return '<div class="'+cls+'" data-imgk="'+esc(r.img?'':(r.imgKey||''))+'">'+ihtml(r,s)+'</div>';}
 function imgSweep(){if(tab!=='price')return;var need=[];
 document.querySelectorAll('[data-imgk]').forEach(function(el){var k=el.getAttribute('data-imgk');if(!k||IMGC[k]||IMGB[k])return;if(need.indexOf(k)<0)need.push(k);});
 if(!need.length)return;var left=need.slice();
@@ -2435,24 +2440,31 @@ if(!d.orders.length)return h+'<div class="empty"><b>Заявок нет</b>От�
 d.orders.forEach(function(o){h+='<section class="blk open"><div class="bh" style="cursor:default"><div class="bi s">'+ic('cart')+'</div><div class="bt"><b>'+esc(o.client)+'</b><span>'+esc(o.date)+' · '+esc(o.mode)+(o.comment?' · '+esc(o.comment):'')+'</span></div><div class="bs"><span class="pill b">'+mny(o.sum)+'</span><span class="pill'+(o.status==='done'?' ok':'')+'">'+(o.status==='done'?'обработана':'новая')+'</span><button data-a="prok" data-z="'+o.id+'">✓</button><button data-a="prz" data-z="'+o.id+'">×</button></div></div><div class="bb">';
 o.items.forEach(function(x){h+='<div class="sr"><div class="sn">'+esc(x.name)+'<div class="mute">'+esc(x.grp)+'</div></div><div class="sc"><span>'+x.qty+' × '+mny(x.price)+'</span><b>'+mny(x.sum)+'</b></div></div>';});
 h+='</div></section>';});return h;}
-var pct=d.dealer,secs=[],map={};
-d.price.forEach(function(r){if(q&&r.name.toLowerCase().indexOf(q)<0&&r.grp.toLowerCase().indexOf(q)<0&&r.sec.toLowerCase().indexOf(q)<0)return;
-if(!map[r.sec]){map[r.sec]={n:r.sec,g:{},c:0};secs.push(map[r.sec]);}
-var s=map[r.sec];if(!s.g[r.grp])s.g[r.grp]={n:r.grp,items:[]};s.g[r.grp].items.push(r);s.c++;});
-var wp=d.price.filter(function(r){return r.imgKey;}).length;
-var h='<div class="cbox prdisc"><b>Дилерская скидка, %</b><input id="dpc" type="number" min="0" max="90" value="'+pct+'" style="width:76px;text-align:center;font-weight:700"><button class="pri" data-a="prdp">Применить</button><span class="mute">фото у '+wp+' из '+d.price.length+'</span></div>';
-if(!secs.length)return h+'<div class="empty"><b>Ничего не найдено</b></div>';
-secs.forEach(function(s){var so=!!q||isOp('pr-'+s.n,false);
-h+='<section class="blk'+(so?' open':'')+'"><div class="bh" data-a="scat" data-c="pr-'+esc(s.n)+'" data-d="0"><div class="bi">📁</div><div class="bt"><b>'+esc(s.n)+'</b><span>'+Object.keys(s.g).length+' групп</span></div><div class="bs"><span class="pill">'+s.c+'</span><span class="pill b">'+(so?'▴':'▾')+'</span></div></div>';
-if(so){h+='<div class="bb">';
-Object.keys(s.g).forEach(function(gn){var g=s.g[gn],go=!!q||isOp('prg-'+s.n+gn,true);
-h+='<div style="padding:8px 14px;background:var(--sf3);font-size:12px;font-weight:700;color:var(--mute);cursor:pointer;display:flex;gap:7px;border-bottom:1px solid var(--line)" data-a="scat" data-c="prg-'+esc(s.n+gn)+'" data-d="1">'+(go?'▾':'▸')+' '+esc(gn)+'<span style="margin-left:auto">'+g.items.length+'</span></div>';
-if(go)h+=prTable(g.items,pct);});h+='</div>';}
-h+='</section>';});return h;}
-function prTable(items,pct){var h='<table class="ptab"><tbody>';
-items.forEach(function(r){var dp2=r2(r.retail*(1-pct/100)),on=!!prSel[r.id];
-h+='<tr'+(on?' style="background:var(--blue-xl)"':'')+'><td style="width:30px"><input type="checkbox" data-prc="'+r.id+'"'+(on?' checked':'')+' style="width:17px;height:17px;accent-color:#1257D6"></td><td style="width:52px">'+picBox(r,'pic',24)+'</td><td>'+esc(r.name)+'</td><td style="width:28px"><button class="ibtn" data-a="prinfo" data-p="'+r.id+'">i</button></td><td style="width:58px"><input type="number" min="1" data-prq="'+r.id+'" value="'+(prQty[r.id]||1)+'"'+(on?'':' disabled')+' style="width:52px;text-align:center"></td><td style="width:100px"><input inputmode="decimal" data-pr="'+r.id+'" value="'+r.retail+'"></td><td style="width:100px;text-align:right;font-weight:700;color:var(--ok)">'+mny(dp2)+'</td><td style="width:32px"><button data-a="prdel" data-p="'+r.id+'">×</button></td></tr>';});
-h+='</tbody></table>';return h;}
+return pr2View(d,q);}
+var PR2={cat:'',series:'',depth:'',selected:false,openAll:false};
+function pr2Norm(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/(\d)\s*[xх×*]\s*(?=\d)/g,'$1×').replace(/\s+/g,' ').trim();}
+function pr2Parts(r){var a=String(r.grp||'Без группы').split(' › '),m=a.pop(),series=a.find(function(x){return x.indexOf('Серия ')===0;})||'';
+var dm=String(r.name).match(/(\d+)\s*[хx×]\s*(\d+)\s*[хx×]\s*(\d+)/i),dp=a.find(function(x){return x.indexOf('Глубина ')===0;})||'',depth=dp?dp.replace(/\D/g,''):(dm?dm[2]:'');
+return{row:r,path:[r.sec].concat(a),model:m,series:series,depth:depth,search:pr2Norm([r.sec,r.grp,r.name].join(' '))};}
+function pr2Select(name,values,empty){return '<select data-pr2="'+name+'" aria-label="'+esc(empty)+'"><option value="">'+esc(empty)+'</option>'+values.map(function(v){return '<option value="'+esc(v)+'"'+(String(PR2[name])===String(v)?' selected':'')+'>'+esc(name==='depth'?v+' мм':v)+'</option>';}).join('')+'</select>';}
+function pr2View(d,q){
+var all=(d.price||[]).map(pr2Parts),cats=uq(all.map(function(x){return x.row.sec;})),base=all.filter(function(x){return !PR2.cat||x.row.sec===PR2.cat;}),series=uq(base.map(function(x){return x.series;}).filter(Boolean)),depth=uq(base.map(function(x){return x.depth;}).filter(Boolean)).sort(function(a,b){return a-b;});
+if(PR2.series&&series.indexOf(PR2.series)<0)PR2.series='';if(PR2.depth&&depth.indexOf(PR2.depth)<0)PR2.depth='';
+var words=pr2Norm(q).split(' ').filter(Boolean),rs=base.filter(function(x){return (!PR2.series||x.series===PR2.series)&&(!PR2.depth||x.depth===PR2.depth)&&(!PR2.selected||prSel[x.row.id])&&words.every(function(w){return x.search.indexOf(w)>=0;});});
+var count=all.filter(function(x){return x.row.img||x.row.imgKey;}).length;
+var h='<div class="pr2tools"><div class="pr2filters">'+pr2Select('cat',cats,'Все категории')+pr2Select('series',series,'Все серии')+pr2Select('depth',depth,'Любая глубина')+'</div><div class="pr2actions"><label><input type="checkbox" data-pr2="selected"'+(PR2.selected?' checked':'')+'> Только выбранные</label><button class="cb" data-a="pr2expand">Развернуть всё</button><button class="cb" data-a="pr2collapse">Свернуть всё</button><label>Дилерская скидка, % <input id="dpc" type="number" min="0" max="90" value="'+esc(d.dealer||0)+'"></label><button class="pri" data-a="prdp">Применить</button></div><div class="pr2status">Найдено '+rs.length+' из '+all.length+' позиций · фото '+count+' · выбрано '+Object.keys(prSel).length+'</div></div>';
+if(!rs.length)return h+'<div class="empty"><b>Ничего не найдено</b></div>';
+var tree={children:new Map(),models:new Map(),count:0};
+rs.forEach(function(r){var n=tree;r.path.forEach(function(label){if(!n.children.has(label))n.children.set(label,{children:new Map(),models:new Map(),count:0});n=n.children.get(label);n.count++;});if(!n.models.has(r.model))n.models.set(r.model,[]);n.models.get(r.model).push(r.row);});
+function show(node,level,key){var out='';node.children.forEach(function(child,label){var id=key+'/'+label,def=PR2.openAll||!!q||PR2.selected||!!(PR2.cat&&level===0)||!!(PR2.series&&level<3)||!!(PR2.depth&&level<4),open=isOp(id,def);
+out+='<section class="pr2group lvl'+level+'"><button class="pr2summary" data-a="scat" data-c="'+esc(id)+'" data-d="'+(def?'1':'0')+'" aria-expanded="'+open+'"><span class="pr2chev">'+(open?'▾':'▸')+'</span><strong>'+esc(label)+'</strong><span class="pr2count">'+child.count+' поз.</span></button>'+(open?'<div class="pr2content">'+show(child,level+1,id)+'</div>':'')+'</section>';});
+node.models.forEach(function(rows,m){var id=key+'/'+m,def=PR2.openAll||!!q||PR2.selected,open=isOp(id,def),sample=rows[0],label=m.replace(/ \[m\d+\]$/,'');var parts=label.split(' · ');if(parts.length>1&&parts[0]===parts.slice(1).join(' · '))label=parts[0];
+out+='<section class="pr2model"><button class="pr2summary" data-a="scat" data-c="'+esc(id)+'" data-d="'+(def?'1':'0')+'" aria-expanded="'+open+'"><span class="pr2chev">'+(open?'▾':'▸')+'</span><span class="pr2pic">'+(sample.img?'<img loading="lazy" decoding="async" src="'+esc(sample.img)+'" alt="">':picBox(sample,'pic',24))+'</span><strong>'+esc(label)+'</strong><span class="pr2count">'+rows.length+'</span></button>'+(open?prTable(rows,d.dealer||0):'')+'</section>';});
+return out;}
+return h+'<div class="pr2tree">'+show(tree,0,'pr2')+'</div>';}
+function prTable(items,pct){var h='<div class="pr2scroll"><table class="pr2table"><thead><tr><th>КП</th><th>Изделие / размер</th><th>Розница, ₽</th><th>Дилер, ₽</th><th>Кол-во</th><th></th></tr></thead><tbody>';
+items.forEach(function(r){var id=esc(r.id),dp2=r2(r.retail*(1-pct/100)),on=!!prSel[r.id];
+h+='<tr'+(on?' class="pr2on"':'')+'><td><input type="checkbox" data-prc="'+id+'"'+(on?' checked':'')+' aria-label="Выбрать"></td><td>'+esc(r.name)+'</td><td><input inputmode="decimal" data-pr="'+id+'" value="'+esc(r.retail)+'" aria-label="Розница"></td><td class="pr2dealer">'+mny(dp2)+'</td><td><input type="number" min="1" data-prq="'+id+'" value="'+esc(prQty[r.id]||1)+'"'+(on?'':' disabled')+' aria-label="Количество"></td><td><button class="ibtn" data-a="prinfo" data-p="'+id+'" aria-label="Описание">i</button> <button data-a="prdel" data-p="'+id+'" aria-label="Удалить">×</button></td></tr>';});return h+'</tbody></table></div>';}
 function priceInfoForm(id){var r=prFind(id);if(!r)return;
 showForm('Изделие · '+r.name,{desc:r.desc||'',img:r.img||'',imgkey:r.imgKey||''},function(){
 return[{t:'pic',r:r},{t:'note',l:'Описание видят клиенты в прайсе по кнопке i и в КП. Ключ imageN перекрывает автоподбор фото.'},{k:'imgkey',l:'Ключ картинки (imageN) или пусто',p:'например image4'},{k:'desc',l:'Состав и описание изделия'},{k:'img',l:'Ссылка на своё фото (https://…)',p:'пусто — ключ или значок'}];},
@@ -2772,15 +2784,33 @@ function zfCalc(d){var mp=ZF.MAP[d.model],i=ZF.TH[d.material][String(d.thickness
 /* ZF-END */
 var ZN_MODELS=[['zvpk','Пристенный косой (ЗВПК)'],['zvpt','Пристенный трапециевидный (ЗВПТ)'],['wall_box','Пристенный коробчатый'],['zvot','Островной трапециевидный (ЗВОТ)'],['island_box','Островной коробчатый']];
 var ZN_FIN=[['aisi430_mirror','AISI 430 зеркальная'],['aisi430_brushed','AISI 430 шлифованная'],['aisi304','AISI 304 пищевая']];
-function znDef(){return{type:'exhaust',model:'zvpk',material:'steel',thickness:'0.5',finish:'aisi430_mirror',fat:false,urgent:false,L:1500,S:800,H:400,outlets:1,diameter:200,qty:1,disc:0,name:''};}
+var ZNGeo=(function(){const finite=n=>typeof n==='number'&&Number.isFinite(n),positive=n=>finite(n)&&n>0,pt=p=>Array.isArray(p)&&p.length>=2&&p.slice(0,2).every(finite);
+const hypot=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+function hoodModel(v){const s=String(v.zm||'');return s.includes('ЗВПК')?'zvpk':s.includes('ЗВПТ')?'zvpt':s.includes('ЗВОТ')?'zvot':s.startsWith('остров')?'island_box':'wall_box'}
+function roof(v){const k=hoodModel(v),W=v.W,isl=k==='zvot'||k==='island_box',c=v.ztype==='вытяжной'?0:Math.min(250,W*(isl?.2:.28)),a=k==='zvot'?W*.25:0,b=k==='zvpk'?W*.6:k==='zvpt'?W*.55:k==='zvot'?W*.75:W;return{x0:0,x1:v.L,z0:isl?Math.max(a,c):a,z1:Math.min(b,W-c)}}
+function profile(v){const k=hoodModel(v),W=v.W,H=v.H,l=Math.min(100,H*.35);return k==='zvpk'?[[0,0],[0,H],[W,H],[W,H-l]]:k==='zvpt'?[[0,0],[0,H],[W*.55,H],[W,l],[W,0]]:k==='zvot'?[[0,0],[0,H*.45],[W*.25,H],[W*.75,H],[W,H*.45],[W,0]]:[[0,0],[0,H],[W,H],[W,0]]}
+// Circle must fit side polygon including a nominal clearance of 10 mm, not a certified flange allowance.
+function insideCircle(P,p,r){let inside=false,dist=Infinity;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[j],b=P[i],u=sub(b,a),d=dot(u,u),t=d?Math.max(0,Math.min(1,dot(sub(p,a),u)/d)):0;dist=Math.min(dist,hypot(p,lerp(a,b,t)));if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside}return inside&&dist>=r-.001}
+function hoodLayout(v){const {L,W,H}=v,d=Number(v.dia),n=Number(v.kol),ox=Number(v.offx),oy=Number(v.offy),out=[];if(![L,W,H,d].every(positive)||!Number.isInteger(n)||n<1||n>8||![ox,oy].every(finite))return{valid:false,outlets:[]};const q=roof(v),r=d/2+10;for(let i=0;i<n;i++){const f=v.wall,at=len=>len/2+ox+(i-(n-1)/2)*(d+60);if(f==='сверху'){const x=at(L),z=(q.z0+q.z1)/2+oy;out.push({face:f,x,z,d,valid:x-r>=q.x0&&x+r<=q.x1&&z-r>=q.z0&&z+r<=q.z1})}else if(f==='задняя стенка'){const x=at(L),y=H*.45+oy,edge=hoodModel(v)==='zvot'?H*.45:H;out.push({face:f,x,z:-30,y,d,valid:x-r>=0&&x+r<=L&&y-r>=0&&y+r<=edge})}else if(f==='левая стенка'||f==='правая стенка'){const z=at(W),y=H*.45+oy;out.push({face:f,x:f==='левая стенка'?-30:L+30,z,y,d,valid:insideCircle(profile(v),[z,y],r)})}else return{valid:false,outlets:[]}}return{valid:out.every(o=>o.valid),outlets:out}}
+return {roof:roof,hoodLayout:hoodLayout};})();
+var ZN_LIMITS={L:[300,2500],S:[300,2000],H:[300,550],outlets:[1,8],qty:[1,100],offx:[-1200,1200],offy:[-900,900]};
+var ZN_FACES=['сверху','задняя стенка','левая стенка','правая стенка'];
+function znDef(){return{type:'exhaust',model:'zvpk',material:'steel',thickness:'0.5',finish:'aisi430_mirror',fat:false,urgent:false,L:1200,S:800,H:400,outlets:1,diameter:200,wall:'сверху',offx:0,offy:0,qty:1,disc:0,name:''};}
 function znMigrate(d){d=d||{};if(d.material&&d.thickness!==undefined)return Object.assign(znDef(),d);
  var m={bw:'wall_box',bi:'island_box'},c=znDef();c.type=d.type==='su'?'supply_exhaust':'exhaust';c.model=m[d.model]||d.model||'zvpk';c.material=d.mat==='zn'?'zinc':'steel';
  c.thickness=c.material==='zinc'?(fn(d.th)>0.5?'0.7':'0.45'):(fn(d.th)>0.6?'0.8':'0.5');c.finish={g2:'aisi430_brushed',g3:'aisi304'}[d.grade]||'aisi430_mirror';
  c.fat=!!d.grease;c.urgent=!!d.urgent;c.L=d.L||1500;c.S=d.S||800;c.H=d.H||400;c.outlets=d.n||1;c.diameter=d.d||200;c.qty=d.q||1;c.disc=d.disc||0;c.name=d.name||'';c.id=d.id;return c;}
-function znErrors(c){var e=[],f=[['L','Длина'],['S','Глубина'],['H','Высота'],['outlets','Количество выходов'],['qty','Количество зонтов']];
- f.forEach(function(x){var v=Number(String(c[x[0]]).replace(',','.')),lim=ZF.LIM[x[0]];if(String(c[x[0]]).trim()===''||!isFinite(v)||v!==Math.floor(v)||v<lim[0]||v>lim[1])e.push(x[1]+': целое от '+lim[0]+' до '+lim[1]);});return e;}
+function znSiteParams(c){return {L:+c.L,W:+c.S,H:+c.H,zm:(ZN_MODELS.find(function(x){return x[0]===c.model;})||['','Пристенный коробчатый'])[1].replace(/^./,function(x){return x.toLowerCase();}),ztype:c.type==='exhaust'?'вытяжной':'приточно-вытяжной',dia:+c.diameter,kol:+c.outlets,wall:c.wall||'сверху',offx:+(c.offx||0),offy:+(c.offy||0)};}
+function znErrors(c){var e=[],f=[['L','Длина'],['S','Глубина'],['H','Высота'],['outlets','Количество выходов'],['qty','Количество зонтов'],['offx','Смещение вдоль'],['offy','Смещение поперёк']];
+ f.forEach(function(x){var v=Number(c[x[0]]),lim=ZN_LIMITS[x[0]];if(String(c[x[0]]).trim()===''||!Number.isInteger(v)||v<lim[0]||v>lim[1])e.push(x[1]+': целое от '+lim[0]+' до '+lim[1]);});
+ if(!Object.prototype.hasOwnProperty.call(ZF.MAP,c.model)||!Object.prototype.hasOwnProperty.call(ZF.TH,c.material)||!Object.prototype.hasOwnProperty.call(ZF.TH[c.material],String(c.thickness))||(c.material==='steel'&&!Object.prototype.hasOwnProperty.call(ZF.FIN,c.finish))||!['exhaust','supply_exhaust'].includes(c.type))e.push('Проверьте модель, тип и материал зонта.');
+ if(!ZF.DIAM.includes(+c.diameter)||!ZN_FACES.includes(c.wall))e.push('Проверьте диаметр и грань выхода.');
+ if(!e.length){var v=znSiteParams(c),q=ZNGeo.roof(v),top=v.wall==='сверху',len=top?q.x1-q.x0:v.wall==='задняя стенка'?v.L:v.W,across=top?q.z1-q.z0:v.H,d=v.dia;
+  var max=Math.max(1,Math.floor(len/(d+20))),mx=Math.max(0,Math.floor((len-v.kol*(d+20))/2)),my=Math.max(0,Math.floor((across-d-20)/2));
+  if(v.kol>max||Math.abs(v.offx)>mx||Math.abs(v.offy)>my||d+20>Math.min(len,across)||!ZNGeo.hoodLayout(v).valid)e.push('Отверстия не помещаются на выбранной грани. Измените число, диаметр или смещение.');}
+ return e;}
 function znCalc(){var c=znW.cur,er=znErrors(c);if(er.length)return{ok:false,errs:er,unit:0,total:0,net:0,disc:fn(c.disc)};
- var r=zfCalc(c),disc=Math.max(0,Math.min(100,fn(c.disc)));r.ok=true;r.errs=[];r.disc=disc;r.net=r2(r.total*(1-disc/100));return r;}
+ var r=zfCalc(c),disc=Math.max(0,Math.min(100,fn(c.disc)));r.ok=true;r.errs=[];r.disc=disc;r.net=r2(r.total*(1-disc/100));r.quote=+c.L>ZF.LIM.L[1]||+c.S>ZF.LIM.S[1]||+c.H>ZF.LIM.H[1];return r;}
 function znPick(f,list,cur){return '<div class="pick">'+list.map(function(x){return '<button class="'+(String(cur)===String(x[0])?'on':'')+'" data-a="znp" data-f="'+f+'" data-v="'+x[0]+'">'+esc(x[1])+'</button>';}).join('')+'</div>';}
 function znView(){if(!cTok)return calcGate();
  if(!znW||!znW.cur)znW={cur:znDef()};
@@ -2792,10 +2822,10 @@ function znView(){if(!cTok)return calcGate();
  +'<h4>4. Толщина металла</h4>'+znPick('thickness',steel?[['0.5','0,5 мм'],['0.8','0,8 мм']]:[['0.45','0,45 мм'],['0.7','0,7 мм']],c.thickness)
  +(steel?'<h4>5. Вид нержавеющей стали</h4>'+znPick('finish',ZN_FIN,c.finish):'')
  +'<div class="pick" style="margin-top:9px"><button class="'+(c.fat?'on':'')+'" data-a="znt" data-f="fat">С жироуловителем</button><button class="'+(c.urgent?'on':'')+'" data-a="znt" data-f="urgent">Срочно (+50%, 3–5 дней)</button></div></div>';
- h+='<div class="cbox"><h4>Размеры и выходы</h4><div class="znrow"><label>Длина L, мм (300–2400)<input inputmode="numeric" data-zn="L" value="'+esc(c.L)+'"></label><label>Глубина S, мм (300–1400)<input inputmode="numeric" data-zn="S" value="'+esc(c.S)+'"></label><label>Высота H, мм (200–450)<input inputmode="numeric" data-zn="H" value="'+esc(c.H)+'"></label><label>Выходов, шт (1–8)<input inputmode="numeric" data-zn="outlets" value="'+esc(c.outlets)+'"></label><label>Диаметр, мм<select data-zn="diameter">'+ZF.DIAM.map(function(d){return '<option value="'+d+'"'+(fn(c.diameter)===d?' selected':'')+'>'+d+'</option>';}).join('')+'</select></label><label>Количество зонтов (1–100)<input inputmode="numeric" data-zn="qty" value="'+esc(c.qty)+'"></label><label>Скидка, % (необязательно)<input inputmode="decimal" data-zn="disc" value="'+esc(c.disc)+'"></label></div>'
- +(t.ok?'<div class="mute" style="margin-top:8px">Развёртка металла: <b>'+r2(t.area*100)/100+' м²</b> · металл (себестоимость) '+mny(t.metal)+' · срок: <b>'+t.term+'</b></div>':'<div class="errbox" style="margin-top:8px">'+t.errs.map(esc).join('<br>')+'</div>')+'</div>';
+ h+='<div class="cbox"><h4>Размеры и выходы</h4><div class="znrow"><label>Длина L, мм (300–2500)<input inputmode="numeric" data-zn="L" value="'+esc(c.L)+'"></label><label>Глубина S, мм (300–2000)<input inputmode="numeric" data-zn="S" value="'+esc(c.S)+'"></label><label>Высота H, мм (300–550)<input inputmode="numeric" data-zn="H" value="'+esc(c.H)+'"></label><label>Выходов, шт (1–8)<input inputmode="numeric" data-zn="outlets" value="'+esc(c.outlets)+'"></label><label>Диаметр, мм<select data-zn="diameter">'+ZF.DIAM.map(function(d){return '<option value="'+d+'"'+(fn(c.diameter)===d?' selected':'')+'>'+d+'</option>';}).join('')+'</select></label><label>Грань выхода<select data-zn="wall">'+ZN_FACES.map(function(w){return '<option'+(c.wall===w?' selected':'')+'>'+w+'</option>';}).join('')+'</select></label><label>Смещение вдоль, мм<input inputmode="numeric" data-zn="offx" value="'+esc(c.offx)+'"></label><label>Смещение поперёк, мм<input inputmode="numeric" data-zn="offy" value="'+esc(c.offy)+'"></label><label>Количество зонтов (1–100)<input inputmode="numeric" data-zn="qty" value="'+esc(c.qty)+'"></label><label>Скидка, % (необязательно)<input inputmode="decimal" data-zn="disc" value="'+esc(c.disc)+'"></label></div>'
+ +(t.ok?'<div class="mute" style="margin-top:8px">Развёртка металла: <b>'+Number(t.area).toLocaleString('ru-RU',{maximumFractionDigits:4})+' м²</b> · металл (себестоимость) '+mny(t.metal)+' · срок: <b>'+t.term+'</b></div>':'<div class="errbox" style="margin-top:8px">'+t.errs.map(esc).join('<br>')+'</div>')+(t.quote?'<div class="hintbox">Размер больше обычного: предварительная цена, требуется подтверждение менеджера.</div>':'')+'</div>';
  var mdl=ZN_MODELS.filter(function(x){return x[0]===c.model;})[0]||ZN_MODELS[0],fin=ZN_FIN.filter(function(x){return x[0]===c.finish;})[0];
- h+='<div class="zsum"><img src="assets/models/'+esc(c.model)+'.webp" alt="'+esc(mdl[1])+'" onerror="this.style.display=\'none\'"><div class="zst"><b>'+esc(mdl[1])+'</b><span>'+(c.type==='supply_exhaust'?'Приточно-вытяжной':'Вытяжной')+' · '+(steel?'нерж. сталь '+String(c.thickness).replace('.',',')+' мм'+(fin?', '+esc(fin[1]):''):'цинк '+String(c.thickness).replace('.',',')+' мм')+(c.fat?' · с жироуловителем':'')+(c.urgent?' · срочно':'')+'</span><span>'+esc(c.L)+' × '+esc(c.S)+' × '+esc(c.H)+' мм · выходов '+esc(c.outlets)+' Ø'+esc(c.diameter)+'</span></div></div>';
+ h+='<div class="zsum"><img src="assets/models/'+esc(c.model)+'.webp" alt="'+esc(mdl[1])+'" onerror="this.style.display=\'none\'"><div class="zst"><b>'+esc(mdl[1])+'</b><span>'+(c.type==='supply_exhaust'?'Приточно-вытяжной':'Вытяжной')+' · '+(steel?'нерж. сталь '+String(c.thickness).replace('.',',')+' мм'+(fin?', '+esc(fin[1]):''):'цинк '+String(c.thickness).replace('.',',')+' мм')+(c.fat?' · с жироуловителем':'')+(c.urgent?' · срочно':'')+'</span><span>'+esc(c.L)+' × '+esc(c.S)+' × '+esc(c.H)+' мм · выходов '+esc(c.outlets)+' Ø'+esc(c.diameter)+' · '+esc(c.wall)+'</span></div></div>';
  h+='<div class="tot2"><div><span>Цена за 1 шт (как на сайте)</span><b>'+(t.ok?mny(t.unit):'—')+'</b></div><div><span>× '+(t.ok?(+c.qty):'…')+' шт</span><b style="color:var(--blue)">'+(t.ok?mny(t.total):'—')+'</b></div>'+(t.ok&&t.disc>0?'<div><span>Со скидкой '+t.disc+'%</span><b class="g">'+mny(t.net)+'</b></div>':'')+'</div>';
  h+=calcsList('zont');return h;}
 /* ===== СВОДКА / ЖУРНАЛ / БЭКАПЫ / ПРОГНОЗ / ШАБЛОНЫ / ПЕРЕОЦЕНКА / ЭКСПОРТ ===== */
@@ -3138,6 +3168,7 @@ else if(a==='pradd')priceAddForm();
 else if(a==='primp')priceImportForm();
 else if(a==='prdel'){if(confirm('Удалить позицию из прайса?'))cCall('priceDelete',[cTok,D.p],function(){cLoad();});}
 else if(a==='prinfo')priceInfoForm(D.p);
+else if(a==='pr2expand'||a==='pr2collapse'){Object.keys(sop).forEach(function(k){if(k.indexOf('pr2/')===0)delete sop[k];});Object.keys(scl).forEach(function(k){if(k.indexOf('pr2/')===0)delete scl[k];});PR2.openAll=a==='pr2expand';if(!PR2.openAll){PR2.cat='';PR2.series='';PR2.depth='';PR2.selected=false;$('#q').value='';}render();}
 else if(a==='prord'){prQ=prQ==='ord'?'':'ord';render();}
 else if(a==='prclr'){prSel={};prQty={};render();}
 else if(a==='prlink')priceLinksForm();
@@ -3177,7 +3208,8 @@ else if(a==='znt'){znW.cur[D.f]=!znW.cur[D.f];render();}
 else if(a==='znsave'){var R2=znCalc(),nm3=String(znW.cur.name||'').trim();
 if(!nm3){toast('Впишите название расчёта');return;}
 if(!R2.ok){toast(R2.errs[0]);return;}
-cCall('calcSave',[cTok,{id:znW.cur.id||'',name:nm3,kind:'zont',data:znW.cur,cost:R2.unit,k:1,price:R2.net}],function(){toast('Расчёт сохранён');cLoad();});}
+if(R2.quote&&!confirm('Размер больше обычного. Сохранить предварительный расчёт, требующий подтверждения менеджера?'))return;
+cCall('calcSave',[cTok,{id:znW.cur.id||'',name:nm3,kind:'zont',data:Object.assign({},znW.cur,{quoteRequired:R2.quote}),cost:R2.unit,k:1,price:R2.net}],function(){toast('Расчёт сохранён');cLoad();});}
 else if(a==='znnew'){znW.cur=znDef();render();}
 else if(a==='cload'){var rec=(cD.calcs||[]).filter(function(x){return x.id===D.c;})[0];if(!rec)return;
 if(rec.kind==='nonstd'){var dd2=rec.data||{};if(dd2.job){N2.job=dd2.job;N2.tp=dd2.tp||N2.tp;N2.tq=dd2.tq||N2.tq;N2.cp=dd2.cp||N2.cp;}N2.id=rec.id;N2.name=rec.name;tab='nonstd';}
@@ -3259,6 +3291,7 @@ if(t.id==='n2tt'){N2.tq.t=n2num(t.value);return;}
 if(t.id==='n2kn'&&t.value!==''){N2.job.k=N2.cfg.coefs[+t.value].k;render();return;}
 if(t.id==='n2k'||t.id==='n2qty'){render();return;}
 if(t.dataset&&t.dataset.bs!==undefined){if(t.checked)BULK.add(t.dataset.bs);else BULK.delete(t.dataset.bs);var rw=t.closest('tr');if(rw)rw.classList.toggle('bsel',t.checked);bulkBar();return;}
+if(t.dataset&&t.dataset.pr2!==undefined){var key=t.dataset.pr2;PR2[key]=key==='selected'?t.checked:t.value;if(key==='cat'){PR2.series='';PR2.depth='';}render();return;}
 if(t.dataset&&t.dataset.prc!==undefined){var id=t.dataset.prc;if(t.checked){prSel[id]=1;prQty[id]=prQty[id]||1;}else delete prSel[id];render();return;}
 if(t.dataset&&t.dataset.prq!==undefined){prQty[t.dataset.prq]=Math.max(1,fn(t.value)||1);rSub();return;}
 if(t.dataset&&t.dataset.pr!==undefined){var pid=t.dataset.pr,v=fn(t.value);cCall('priceSet',[cTok,pid,v],function(){cD.price.forEach(function(r){if(r.id===pid)r.retail=v;});render();});return;}
